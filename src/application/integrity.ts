@@ -37,7 +37,7 @@ function inspect(r:Records){
  }
  for(const log of r.activityLogs)if(!logSchema.safeParse(log).success)issue('activityLogs',log.id,'活動紀錄格式無效')
  for(const draft of r.assistantDrafts)if(!draft||!['proposed','confirmed','cancelled','expired'].includes(draft.status)||!Array.isArray(draft.validatedOperations)||!Number.isFinite(Date.parse(draft.expiresAt)))issue('drafts',draft.id,'草稿格式異常；保留供檢查')
- const raw=JSON.stringify({format:'ai-life-manager',schemaVersion:2,appVersion:'1.6.0',exportedAt:new Date().toISOString(),records:r},null,2)
+ const raw=JSON.stringify({format:'ai-life-manager',schemaVersion:2,appVersion:'1.7.0',exportedAt:new Date().toISOString(),records:r},null,2)
  if(!issues.length&&!valid(()=>parseBackup(raw)))issue('database','—','完整備份驗證未通過；需人工檢查')
  return {issues,actions,signature:JSON.stringify(r),rawBackup:raw,counts:Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v.length]))}
 }

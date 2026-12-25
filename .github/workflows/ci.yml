@@ -32,6 +32,7 @@ jobs:
         env:
           ALM_CI_BUILD: 'true'
       - run: npm run test:hosted
+      - run: npm run test:membership
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: verify

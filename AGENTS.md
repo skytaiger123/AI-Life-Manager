@@ -7,3 +7,5 @@
 - Before editing inspect git status (if initialized), then document changes, decisions and test results. Use npm ci. Run npm run lint, npm run typecheck, npm test, npm run test:proxy, npm run test:life, npm run test:vault, npm run build, npm run release:check; add targeted tests including npm run test:pwa, npm run test:release and npm run test:planner and npm run test:efficiency and npm run test:personal and npm run test:candidate after build. Browser E2E: npm run test:e2e after browser install. Report failures and untested items honestly.
 - Windows launcher must remain compatible with cmd.exe; use npm.cmd. Keep local dev server loopback only.
 - Do not commit node_modules, credentials, caches or reports. Don't delete existing files unless explicitly authorized. Stop at phase boundaries.
+
+- STEP23 V1.7.0 independent invite-only membership, owner administration, encrypted snapshot sync, recovery code, audit and account lifecycle candidate. Preserve staged legacy access and data; no paid services. Never commit site secrets or deployment identity. Run npm run test:membership after hosted build; verify D1 live before full switch.

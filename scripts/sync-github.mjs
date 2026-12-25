@@ -6,7 +6,7 @@ if(!['https://github.com/skytaiger123/AI-Life-Manager.git','git@github.com:skyta
 if(git('branch','--show-current')!=='main')throw Error('Switch to main only after resolving changes safely.')
 if(git('status','--porcelain'))throw Error('Commit the reviewed source changes first (never commit credentials).')
 const npm=process.platform==='win32'?'npm.cmd':'npm'
-for(const target of ['typecheck','test','test:life','test:proxy','test:vault','build','release:check','build:hosted','test:hosted']){
+for(const target of ['typecheck','test','test:life','test:proxy','test:vault','build','release:check','build:hosted','test:hosted','test:membership']){
  if(process.platform==='win32')run('cmd.exe',['/d','/s','/c','npm.cmd run '+target],{...process.env,ALM_CI_BUILD:'true'})
  else run(npm,['run',target],{...process.env,ALM_CI_BUILD:'true'})
 }

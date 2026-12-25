@@ -1,6 +1,10 @@
 # AI 人生事務管家 / AI Life Manager
 
-STEP22 V1.6.0 會員體驗與 GitHub CI：[GitHub 新手指南](GITHUB_README_新手上傳指南.md)。請看 [發布、回復及會員說明](docs/STEP22_RELEASE_AND_MEMBERS.md)。
+[GitHub 新手指南](GITHUB_README_新手上傳指南.md)
+
+STEP23 V1.7.0 獨立會員及加密同步候選版：[會員操作、安全及限制](docs/STEP23_MEMBERSHIP.md)。
+
+STEP22 V1.6.0 會員體驗與 GitHub CI：請看 [發布、回復及會員說明](docs/STEP22_RELEASE_AND_MEMBERS.md)。
 STEP 19 公開 API 生活資訊候選版 V1.5.0 — 程于洲 — 2026-12-25
 
 ## STEP19 V1.5.0

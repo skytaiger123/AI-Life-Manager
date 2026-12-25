@@ -1,9 +1,9 @@
 {
   "name": "ai-life-manager",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "type": "module",
-  "description": "AI Life Manager V1.6.0 member experience and release workflow",
+  "description": "AI Life Manager 1.7.0 membership and encrypted sync candidate",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -30,7 +30,8 @@
     "test:native": "playwright test --config playwright.native.config.ts --workers=1",
     "build:hosted": "node scripts/build-hosted.mjs",
     "test:hosted": "node scripts/test-hosted.mjs",
-    "sync:github": "node scripts/sync-github.mjs"
+    "sync:github": "node scripts/sync-github.mjs",
+    "test:membership": "node scripts/test-membership.mjs"
   },
   "dependencies": {
     "@js-temporal/polyfill": "0.5.1",
