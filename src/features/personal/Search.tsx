@@ -1,0 +1,10 @@
+import {useState} from 'react'
+import {Link} from 'react-router-dom'
+import {useProductivity} from '../../application/useProductivity'
+import {Card,PageHeader} from '../../components/Ui'
+import {searchLocal,type SearchType} from '../../domain/personal/insights'
+import {dateInZone} from '../../domain/calendar/engine'
+const labels:Record<SearchType,string>={all:'全部',event:'行程',task:'任務',goal:'目標',habit:'習慣',template:'自訂範本'}
+export function Search(){const {snapshot:s,error}=useProductivity(),[q,setQ]=useState(''),[kind,setKind]=useState<SearchType>('all'),[date,setDate]=useState(''),[submitted,setSubmitted]=useState<{q:string;kind:SearchType;date:string}|null>(null);const today=s?dateInZone(new Date().toISOString(),s.settings.timeZone):'';let result:ReturnType<typeof searchLocal>|null=null,issue='';try{if(s&&submitted)result=searchLocal(s,submitted.q,submitted.kind,submitted.date)}catch(e){issue=String(e)}
+ return <><PageHeader title="智慧搜尋" description="搜尋本機行程、任務、目標、習慣與自訂範本"/><Card><form onSubmit={e=>{e.preventDefault();setSubmitted({q,kind,date:date||today})}}><label className="field">搜尋關鍵字<input required maxLength={100} value={q} onChange={e=>setQ(e.target.value)} placeholder="例如：教學 報告"/></label><div className="form-grid"><label className="field">搜尋範圍<select value={kind} onChange={e=>setKind(e.target.value as SearchType)}>{Object.entries(labels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label className="field">行程搜尋起日<input type="date" value={date||today} onChange={e=>setDate(e.target.value)}/></label></div><p className="muted">行程查詢起日後31天（含起日）；其他類型不依日期過濾。多詞須同時符合，標題優先，最多100筆。</p><button className="primary" disabled={!s||!q.trim()}>開始搜尋</button></form></Card>{(error||issue)&&<p role="alert">{error||issue}</p>}{result&&<Card title="搜尋結果"><p role="status">找到 {result.total} 筆{result.total>100?'，顯示前100筆':''}</p>{result.rows.map(r=><div className="work-row" key={r.kind+r.id}><div className="work-content"><strong>{r.title}</strong><small>{labels[r.kind]} · {r.detail}</small></div><Link to={r.href}>查看{labels[r.kind]}</Link></div>)}</Card>}</>
+}

@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'tw.alm.alarmhandoff'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'tw.alm.alarmhandoff'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.2.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

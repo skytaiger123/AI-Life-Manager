@@ -1,0 +1,27 @@
+# STEP19 V1.5.0 驗收紀錄（2026-12-25）
+- npm ci、lint、typecheck、build、release:check 通過。Vite 依賴 PURE 註解及大 chunk 警告仍存在；初始 JS 683461 bytes／gzip 213538 bytes，離線快取 22 檔。
+- Vitest 125/125（新增3項 API 資料驗證）、proxy 5/5、vault 8/8、本機公開資料閘道 4/4（白名單、拒絕非法呼叫、TTL/併發/失敗、大小及 JSON），共142項程式和 server 測試。
+- 核心 E2E 28/28、candidate 18/18（新增 desktop/mobile 2項生活資訊：不自動連線、天氣明確同意、幣別/金額、本機快取、錯誤及清除）、PWA 6/6、發布/備份 4/4、智慧規劃 6/6、效率 4/4、個人化 4/4；共70項瀏覽器測試。總計212項自動化測試全數通過；不重複計入實測。
+- 真實來源：三個 provider 直接 HTTP 查詢成功，經正式 loopback preview gateway 的 USD/TWD、政府2027年假日、高雄兩日天氣皆 HTTP 200；Vite dev gateway JPY/TWD HTTP 200。
+- 真實瀏覽器畫面：首次三項並行查詢天氣未於25秒測試期限顯示成功；改依序查詢 USD/TWD、2026年政府日曆、天氣均 HTTP 200 且 UI 正確驗證顯示。1440×900 與 390×844 視覺檢查，手機無橫向溢出。外部服務延遲/失效仍可能發生，App 有錯誤及快取提示。候選測試使用受控 fixture，不冒充真實來源。
+- Android 原生 Internet 權限及隔離維持；此次未建新 APK、未實機測試 Android/iOS/Windows 安裝。保留 V1.4.0 APK，新的功能需使用本機 Web 版。PWA 手機尺寸測試不代表實機或公開部署。
+- 無付費、公開部署或外部登入；天氣僅個人非商業測試，正式商業授權未完成。非安全稽核。詳細操作、限制、來源見 STEP19_PUBLIC_LIFE.md。
+
+# STEP18 V1.4.0 驗收紀錄（2026-12-25）
+- npm ci、lint、typecheck、build、release:check 通過。Vite 依賴中 PURE 註解及大 chunk 警告不阻礙建置；初始 JS 682603 bytes／gzip 213182 bytes，離線快取 21 檔。
+- Vitest 122/122、proxy 5/5、vault 8/8。
+- 核心 E2E 28/28、candidate 16/16（含新增首頁與快速鬧鐘桌面／手機回歸）、PWA 6/6、發布及備份 4/4、智慧規劃 6/6、效率 4/4、個人化 4/4。共 68 項瀏覽器測試，合計 203 項 JS、server、browser 測試。另驗證重要急件入口帶入 P1 及 Android 未授權禁用同步按鈕。
+- 1440×900 桌面、390×844 手機：實際渲染檢視首頁和鬧鐘畫面；Android 權限畫面用 mock bridge。非實機 UI。
+- Java AlarmWindow 6/6。使用 Android 官方 SDK 平台 35、Build Tools 35.0.0，核對 SDK SHA-1 後編譯 APK，v2/v3 簽章、zipalign 驗證、所有 APK assets 與 dist 逐 byte 一致。package tw.alm.lifemanager、versionCode140、versionName1.4.0、minSdk26、target35。
+- 新測試簽章與 V1.3.0 不同，無法直接覆蓋安裝。務必先確認可還原備份，再移除舊版。私鑰未納入專案。
+- 未接實機：實際安裝、鎖屏/背景響鈴、重啟、權限及不同品牌省電策略仍待實機驗收。未測 Gradle Windows 重建／iPhone；未開通付費服務、公開部署，非獨立安全稽核。
+
+# STEP17 V1.3.0 驗收紀錄（2026-12-25）
+- npm ci 237 套件；lint、typecheck、build、release:check 通過。原始不規則空白與 Java Toast import 錯誤已修正；首輪新隊列單元測試預期64筆，查核90天截止日為63筆，修正測試預期後全數通過。Vite >500 KB chunk 警告仍存在。
+- Vitest 122/122（含新增4項原生隊列測試）；proxy 5/5、vault 8/8。
+- 核心 E2E 28/28、candidate 14/14（含新增 Android 假 bridge 桌面/手機2項）、PWA 6/6、發布/加密備份4/4、智慧規劃6/6、效率4/4、個人化4/4。Chromium 158 headless，不是 Android 真機。全數201項不同 JS/browser/server 測試通過。
+- Java AlarmWindow 6/6（純 Java；到期、過期、排序、去重、空隊列及補響），總計207項不同測試。
+- Android 官方 repository SDK平台35 r2、build-tools 35.0.0、platform-tools 37.0.4，下載 SHA-1 核對官方清單：platform=0bb560a90a7a2cbd0dd8348224d518b638fe7949；build tools=2cfaa0bbb2336e9ec18ed3ecea84fa2e2af607bc；platform tools=ea47cb02c83c6194957d618fe62c3d68bccd7f38。用 Android SDK android.jar 編譯全部 Java source，d8 產生 DEX，aapt2 link，zipalign，apksigner 私有測試簽章。APK v2/v3 驗證及 alignment 通過、ZIP CRC 通過，所有 assets 與最終 dist byte-for-byte 一致。AAPT2 badging 核對 package tw.alm.lifemanager / versionCode 130 / versionName 1.3.0 / minSdk26 / target35，無 INTERNET 權限。
+- ADB devices -l 無任何實體設備；無真機安裝、實際背景／鎖屏音效、權限對話框、重啟及檔案選擇實機測試。native bridge 測試使用 mock OS，純 Java 測試不代表 OS 送達。實機 A01–A13 見 STEP17_PHONE_ACCEPTANCE.md。Android 原生 App 只管理自己的精準鬧鐘，不同步其他時鐘 App；iPhone 保留 STEP16 方案。Gradle / Windows 重建未驗證；此次採官方工具直接編譯。
+- 無公開部署、無付費服務或外部金鑰；簽署私鑰不包含在交付物。非獨立安全稽核。
+- 最終回報介面及取消測試更新後，重新執行 test:native 8/8，與已計數 candidate 重疊，不重複計入。

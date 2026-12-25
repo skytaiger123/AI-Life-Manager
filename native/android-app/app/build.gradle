@@ -1,0 +1,8 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'tw.alm.lifemanager'
+ compileSdk 35
+ defaultConfig { applicationId 'tw.alm.lifemanager'; minSdk 26; targetSdk 35; versionCode 150; versionName '1.5.0' }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+ sourceSets { main { assets.srcDirs = ['../../../dist'] } }
+}

@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/
+coverage/
+.DS_Store
+Thumbs.db
+.alm-vault-test/
+.hosted-client/
+
+# Site-specific deployment configuration; never commit from this portable copy
+.openai/hosting.json

@@ -1,0 +1,16 @@
+import {test,expect} from '@playwright/test'
+test('glanceable homepage and one-step alarm creation',async({page})=>{
+ await page.goto('/')
+ await expect(page.getByRole('heading',{name:'今日總覽'})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'今天沒有接下來的行程'})).toBeVisible()
+ await expect(page.getByRole('link',{name:'今日待辦 0'})).toBeVisible()
+ await page.getByRole('link',{name:'設定鬧鐘',exact:true}).click()
+ await expect(page.getByRole('heading',{name:'快速設定鬧鐘'})).toBeVisible()
+ await expect(page.getByLabel('響鈴時間')).not.toHaveValue('')
+ await page.getByRole('button',{name:'新增鬧鐘',exact:true}).click()
+ await expect(page.getByText('鬧鐘已新增')).toBeVisible()
+ await expect(page.getByRole('button',{name:'暫停 提醒'})).toBeVisible()
+ await page.reload()
+ await expect(page.getByRole('button',{name:'暫停 提醒'})).toBeVisible()
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+})
