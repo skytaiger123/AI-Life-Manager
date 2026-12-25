@@ -7,6 +7,9 @@ on:
       - .github/workflows/browser.yml
       - src/**
       - tests/**
+      - scripts/test-browser-membership.mjs
+      - worker/**
+      - drizzle/**
       - playwright*.ts
       - package-lock.json
   pull_request:
@@ -25,3 +28,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e -- --workers=2
+      - run: npm run build:hosted
+        env:
+          ALM_CI_BUILD: 'true'
+      - run: node scripts/test-browser-membership.mjs
