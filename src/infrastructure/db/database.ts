@@ -8,4 +8,8 @@ export class LifeDatabase extends Dexie{
   this.version(2).stores({events:'id,categoryId,status,timing.startUtc,timing.endUtc,timing.startDate,timing.endDateExclusive',categories:'id,hidden,sortOrder',settings:'id',exceptions:'id,masterId,&[masterId+originalOccurrenceKey]',activityLogs:'id,timestamp,correlationId',tasks:'id,status,dueAtUtc,dueDate,categoryId,parentTaskId',reminderRules:'id,[ownerType+ownerId]',deliveries:'id,status,dueUtc,snoozeUntil,&[reminderRuleId+occurrenceKey]',drafts:'id,&requestId,expiresAt'})
  }
 }
-export const db=new LifeDatabase()
+// Hosted member identity is injected by the authenticated Worker, never a
+// client query parameter, browser preference, email or shared invite.
+export function memberDatabaseName(scope:string){if(!/^[a-f0-9]{64}$/.test(scope))throw Error('會員身分未驗證');return 'ai-life-manager-member-v1-'+scope}
+export const memberScope=import.meta.env.VITE_ALM_HOSTED==='true'?(document.querySelector<HTMLMetaElement>('meta[name="alm-member-scope"]')?.content||''):''
+export const db=new LifeDatabase(import.meta.env.VITE_ALM_HOSTED==='true'?memberDatabaseName(memberScope):'ai-life-manager')
