@@ -25,3 +25,8 @@
 - ADB devices -l 無任何實體設備；無真機安裝、實際背景／鎖屏音效、權限對話框、重啟及檔案選擇實機測試。native bridge 測試使用 mock OS，純 Java 測試不代表 OS 送達。實機 A01–A13 見 STEP17_PHONE_ACCEPTANCE.md。Android 原生 App 只管理自己的精準鬧鐘，不同步其他時鐘 App；iPhone 保留 STEP16 方案。Gradle / Windows 重建未驗證；此次採官方工具直接編譯。
 - 無公開部署、無付費服務或外部金鑰；簽署私鑰不包含在交付物。非獨立安全稽核。
 - 最終回報介面及取消測試更新後，重新執行 test:native 8/8，與已計數 candidate 重疊，不重複計入。
+
+## STEP24 V1.8.0 候選版
+- lint/typecheck、130/130 單元測試、建置及 release:check 通過；hosted 及 SQLite 會員測試（裝置隔離/撤銷、10 份歷史留存、MFA 啟用及重放、郵件 mock 驗證/重設/撤銷）通過。沒有傳送真實郵件。
+- 28 項既有 Playwright E2E 嘗試執行，但 Chromium 於啟動階段關閉，未完成瀏覽器功能驗收；不得算作通過。實際手機及電腦雙裝置測試待使用者及正式候選版環境。
+- 未全面加密原有 IndexedDB；不擅自搬移/清除既有資料。詳 STEP24_SECURE_SYNC.md。

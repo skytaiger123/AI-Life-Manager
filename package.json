@@ -1,9 +1,9 @@
 {
   "name": "ai-life-manager",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "type": "module",
-  "description": "AI Life Manager 1.7.0 membership and encrypted sync candidate",
+  "description": "AI Life Manager 1.8.0 membership and encrypted sync candidate",
   "engines": {
     "node": ">=22.12.0"
   },

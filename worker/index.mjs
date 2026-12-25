@@ -1,3 +1,4 @@
+/* global ASSETS, mCookie, M_COOKIE, memberV17 */
 const encoder=new TextEncoder()
 const security={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; worker-src 'none'",'Permissions-Policy':'camera=(), microphone=(), geolocation=()'}
 const send=(body,status=200,headers={})=>new Response(body,{status,headers:{...security,...headers}})
@@ -45,10 +46,10 @@ async function life(req,url,ip){if(req.method!=='POST'||!sameOrigin(req,url)||re
  if(!allowed('upstream',20,60000))return json({error:'請稍後重試'},429)
  try{const result=await fetch(target,{headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)});if(!result.ok||!result.headers.get('content-type')?.includes('json'))throw Error();const data=JSON.parse(new TextDecoder().decode(await readLimited(result.body,512*1024)));const item={fetchedAt:Date.now(),data};if(cache.size>=32)cache.delete(cache.keys().next().value);cache.set(target.href,item);return json(item)}catch{return json({error:'公開來源暫時無法取得'},502)}
 }
-export default {async fetch(req,env){try{
+export default {async fetch(req,env,ctx){try{
  const url=new URL(req.url),p=url.pathname,ip=req.headers.get('cf-connecting-ip')||'unknown'
  if(env.ALM_V17_ENABLED==='staged'&&p==='/access/legacy'&&req.method==='GET')return redirect('/access',mCookie(M_COOKIE,'',0))
- if(env.ALM_V17_ENABLED==='1'||(env.ALM_V17_ENABLED==='staged'&&(p==='/admin'||p==='/account'||p==='/access/independent'||['/access/login','/access/register','/access/recover'].includes(p)||p.startsWith('/api/member/')||readCookie(req,M_COOKIE))))return await memberV17(req,env,url,ip)
+ if(env.ALM_V17_ENABLED==='1'||(env.ALM_V17_ENABLED==='staged'&&(p==='/admin'||p.startsWith('/account')||p==='/access/independent'||['/access/login','/access/register','/access/recover','/access/email-reset'].includes(p)||p.startsWith('/api/member/')||readCookie(req,M_COOKIE))))return await memberV17(req,env,url,ip,ctx)
  if(!/^[a-f0-9]{64}$/.test(env.ALM_ACCESS_HASH||'')||!env.ALM_SIGNING_KEY||env.ALM_SIGNING_KEY.length<32)return send('服務尚未設定',503)
  if(p==='/access'&&req.method==='POST'){if(!req.headers.get('content-type')?.toLowerCase().startsWith('application/x-www-form-urlencoded'))return login('登入表單格式不符，請重新輸入。',403);const form=new URLSearchParams(new TextDecoder().decode(await readLimited(req.body,1024)));if(!sameOrigin(req,url,form.get('csrf')||''))return login('登入安全檢查未通過。請重新輸入密碼；若仍無法登入，請以 Chrome 或 Safari 開啟此網址。',403);if(!allowed('login:'+ip,8,600000))return login('嘗試次數過多，請稍後再試。',429);const pw=form.get('password')||'';if(!pw||pw.length>128||!equal(await digest(pw),env.ALM_ACCESS_HASH))return login('密碼不正確，請再試一次。',401);const value=(Date.now()+28800000)+'.'+hex(crypto.getRandomValues(new Uint8Array(16)));return redirect('/member',cookie(value+'.'+await sign(value,env.ALM_SIGNING_KEY)))}
  if(p==='/access/logout'&&req.method==='POST'){if(!sameOrigin(req,url))return send('拒絕跨站請求',403);return redirect(SIGNOUT,cookie(''))}

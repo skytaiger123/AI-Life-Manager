@@ -9,3 +9,5 @@
 - Do not commit node_modules, credentials, caches or reports. Don't delete existing files unless explicitly authorized. Stop at phase boundaries.
 
 - STEP23 V1.7.0 independent invite-only membership, owner administration, encrypted snapshot sync, recovery code, audit and account lifecycle candidate. Preserve staged legacy access and data; no paid services. Never commit site secrets or deployment identity. Run npm run test:membership after hosted build; verify D1 live before full switch.
+
+- STEP24 V1.8.0 candidate: preserve v1.7 rollout, add scoped encrypted polling sync, device revocation, TOTP, bounded history and disabled-by-default optional email. No mail provider activation or deletion/migration of original plaintext IndexedDB without explicit authorization and validated recovery. See docs/STEP24_SECURE_SYNC.md.
