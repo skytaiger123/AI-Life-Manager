@@ -47,3 +47,16 @@ assert.equal((await formPost({origin:'null','sec-fetch-site':'cross-site',cookie
 assert.equal((await formPost({origin:'https://other.example',cookie:nonceCookie})).status,403)
 assert.equal((await formPost({cookie:nonceCookie},'wrong')).status,403)
 console.log('Hosted invite, member identity, isolation, session, CSRF, asset and API security assertions passed')
+
+const staged={...env,ALM_V17_ENABLED:'staged'}
+assert.equal((await request('/',{},staged)).headers.get('location'),'/access/independent')
+assert.equal((await request('/calendar',{},staged)).headers.get('location'),'/access/independent')
+assert.equal((await request('/access',{},staged)).headers.get('location'),'/access/independent')
+assert.equal((await request('/access/legacy',{},staged)).headers.get('location'),'/access/legacy-login')
+assert.match(await (await request('/access/legacy-login',{},staged)).text(),/體驗邀請碼/)
+assert.equal((await request('/calendar',{headers:{cookie}},staged)).headers.get('location'),'/access/independent')
+assert.match(await (await request('/member',{headers:{cookie}},staged)).text(),/使用 ChatGPT 帳號登入/)
+assert.equal((await request('/calendar',{headers:{cookie,...memberA}},staged)).status,200)
+assert.equal((await request('/assets/arbitrary.js',{},staged)).status,401)
+assert.equal((await request('/api/access/session',{},staged)).status,401)
+console.log('Default independent login and explicit legacy archive access regressions passed')

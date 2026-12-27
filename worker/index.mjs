@@ -32,7 +32,7 @@ async function memberScope(req){
  if(!id||!email||id.length>512||email.length>512)return null
  return digest('alm.member.v1:'+id)
 }
-function memberPage(){return send(`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AI 人生事務管家｜會員登入</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f0f5f8;color:#153348;font:16px system-ui,sans-serif;padding:24px}main{width:min(100%,420px);border-radius:24px;background:white;padding:36px;box-shadow:0 15px 50px #15334815}h1{font-size:25px}p{line-height:1.7;color:#506675}a{display:block;text-align:center;text-decoration:none;padding:15px;border-radius:12px;background:#087c73;color:#fff;font-weight:700;margin:20px 0}small{line-height:1.7;color:#506675}button{border:0;background:none;color:#087c73;font:inherit;cursor:pointer}</style><main><h1>登入個人事務管家</h1><p>邀請碼驗證成功。使用自己的 ChatGPT 帳號，即可開啟專屬的行事曆與待辦。</p><a href="${SIGNIN}" target="_top">使用 ChatGPT 帳號登入</a><small>我們不取得你的帳號密碼。行程資料保留於此瀏覽器，不會上傳雲端。舊版共用資料庫保留，不會自動歸入任何會員。</small><form method="post" action="/access/logout"><button type="submit">返回登入</button></form></main></html>`,200,{'Content-Type':'text/html; charset=utf-8'})}
+function memberPage(){return send(`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AI 人生事務管家｜會員登入</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f0f5f8;color:#153348;font:16px system-ui,sans-serif;padding:24px}main{width:min(100%,420px);border-radius:24px;background:white;padding:36px;box-shadow:0 15px 50px #15334815}h1{font-size:25px}p{line-height:1.7;color:#506675}a{display:block;text-align:center;text-decoration:none;padding:15px;border-radius:12px;background:#087c73;color:#fff;font-weight:700;margin:20px 0}small{line-height:1.7;color:#506675}button{border:0;background:none;color:#087c73;font:inherit;cursor:pointer}</style><main><h1>登入個人事務管家</h1><p>邀請碼驗證成功。使用自己的 ChatGPT 帳號，即可開啟專屬的行事曆與待辦。</p><a href="${SIGNIN}" target="_top">使用 ChatGPT 帳號登入</a><small>我們不取得你的帳號密碼。行程資料保留於此瀏覽器，不會上傳雲端。舊版共用資料庫保留，不會自動歸入任何會員。<br>不需 ChatGPT 的新會員請<a href="/access/independent">使用獨立會員登入</a>。</small><form method="post" action="/access/logout"><button type="submit">返回登入</button></form></main></html>`,200,{'Content-Type':'text/html; charset=utf-8'})}
 const limits=new Map()
 function allowed(key,max,period){let entry=limits.get(key),now=Date.now();if(!entry||entry.until<=now){if(limits.size>=2000)limits.delete(limits.keys().next().value);entry={count:0,until:now+period};limits.set(key,entry)}return ++entry.count<=max}
 async function readLimited(body,max){if(!body)return new Uint8Array();let bytes=0;const chunks=[],reader=body.getReader();try{for(;;){const {done,value}=await reader.read();if(done)break;bytes+=value.length;if(bytes>max)throw Error('too large');chunks.push(value)}}finally{await reader.cancel().catch(()=>{})}const result=new Uint8Array(bytes);let offset=0;for(const chunk of chunks){result.set(chunk,offset);offset+=chunk.length}return result}
@@ -48,17 +48,19 @@ async function life(req,url,ip){if(req.method!=='POST'||!sameOrigin(req,url)||re
 }
 export default {async fetch(req,env,ctx){try{
  const url=new URL(req.url),p=url.pathname,ip=req.headers.get('cf-connecting-ip')||'unknown'
- if(env.ALM_V17_ENABLED==='staged'&&p==='/access/legacy'&&req.method==='GET')return redirect('/access',mCookie(M_COOKIE,'',0))
+ const staged=env.ALM_V17_ENABLED==='staged'
+ if(staged&&p==='/access/legacy'&&req.method==='GET')return redirect('/access/legacy-login',mCookie(M_COOKIE,'',0))
+ if(staged&&p==='/access'&&req.method==='GET')return redirect('/access/independent')
  if(env.ALM_V17_ENABLED==='1'||(env.ALM_V17_ENABLED==='staged'&&(p==='/admin'||p.startsWith('/account')||p==='/access/independent'||['/access/login','/access/register','/access/recover','/access/email-reset'].includes(p)||p.startsWith('/api/member/')||readCookie(req,M_COOKIE))))return await memberV17(req,env,url,ip,ctx)
  if(!/^[a-f0-9]{64}$/.test(env.ALM_ACCESS_HASH||'')||!env.ALM_SIGNING_KEY||env.ALM_SIGNING_KEY.length<32)return send('服務尚未設定',503)
  if(p==='/access'&&req.method==='POST'){if(!req.headers.get('content-type')?.toLowerCase().startsWith('application/x-www-form-urlencoded'))return login('登入表單格式不符，請重新輸入。',403);const form=new URLSearchParams(new TextDecoder().decode(await readLimited(req.body,1024)));if(!sameOrigin(req,url,form.get('csrf')||''))return login('登入安全檢查未通過。請重新輸入密碼；若仍無法登入，請以 Chrome 或 Safari 開啟此網址。',403);if(!allowed('login:'+ip,8,600000))return login('嘗試次數過多，請稍後再試。',429);const pw=form.get('password')||'';if(!pw||pw.length>128||!equal(await digest(pw),env.ALM_ACCESS_HASH))return login('密碼不正確，請再試一次。',401);const value=(Date.now()+28800000)+'.'+hex(crypto.getRandomValues(new Uint8Array(16)));return redirect('/member',cookie(value+'.'+await sign(value,env.ALM_SIGNING_KEY)))}
  if(p==='/access/logout'&&req.method==='POST'){if(!sameOrigin(req,url))return send('拒絕跨站請求',403);return redirect(SIGNOUT,cookie(''))}
  const authed=await authenticated(req,env)
- if(p==='/access'&&req.method==='GET')return authed?redirect('/member'):login()
- if(!authed)return p.startsWith('/api/')||p.startsWith('/assets/')||p.includes('.')?send('需要登入',401):redirect('/access')
+ if((p==='/access'||(staged&&p==='/access/legacy-login'))&&req.method==='GET')return authed?redirect('/member'):login()
+ if(!authed)return p.startsWith('/api/')||p.startsWith('/assets/')||p.includes('.')?send('需要登入',401):redirect(staged?'/access/independent':'/access')
  const scope=await memberScope(req)
  if(p==='/member'&&req.method==='GET')return scope?redirect('/'):memberPage()
- if(!scope)return p.startsWith('/api/')||p.startsWith('/assets/')||p.includes('.')?send('需要會員登入',401):redirect('/member')
+ if(!scope)return p.startsWith('/api/')||p.startsWith('/assets/')||p.includes('.')?send('需要會員登入',401):redirect(staged?'/access/independent':'/member')
  if(p==='/api/access/session')return json({authenticated:true,scope})
  if(p.startsWith('/api/life/'))return await life(req,url,ip)
  if(p.startsWith('/api/')||p==='/sw.js'||p.includes('manifest'))return send('不提供此服務',404)

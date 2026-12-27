@@ -19,3 +19,6 @@
 - Sites Secret: ALM_ADMIN_EMAIL（已驗證擁有者 email），ALM_MEMBER_PEPPER（新隨機強金鑰，勿輕易旋轉，旋轉會使密碼雜湊失效），ALM_V17_ENABLED（staged 並行；1 完全獨立；未設定保持舊版），沿用 ALM_ACCESS_HASH / ALM_SIGNING_KEY。不得把 secret 或 Site project ID 上傳 GitHub。
 - 建置前按既有 STEP22 GitHub/Sites 工作流；D1 schema migration 為 drizzle/0000_membership.sql。部署失敗需先查 migration 狀態，不刪資料、不改已套用 migration。回復 V1.6.0 時 D1 綁定與新帳號資料保留，但新帳號登入/同步暫不可用。
 - 會員、同步、刪除測試使用合成資料及本機 SQLite adapter；正式部署仍須實際驗證 D1、owner 登入以及手機／電腦端同步。不得假報全流程商用驗收。
+
+## 公開入口更新（2026-12-27）
+staged 模式的未登入訪客從原網址或 /access 直接進入 /access/independent。普通會員毋須 ChatGPT 帳號；首次註冊仍要個別邀請碼，既有獨立帳號可直接以帳號密碼登入。舊版 ChatGPT 會員可透過 /access/legacy 進入原入口，原有資料庫與登入驗證不變；管理員仍需要原站台擁有者身分。未修改資料庫、權限、密碼、費用或公開範圍。hosted/member 測試已通過公開入口、舊版入口、無登入時拒絕 API/資源、會員隔離及安全回歸。

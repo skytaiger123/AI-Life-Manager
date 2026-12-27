@@ -113,3 +113,14 @@ try{
  assert.ok(await login('david',newPassword))
 }finally{globalThis.fetch=originalFetch;delete env.ALM_MAIL_ENABLED;delete env.ALM_MAIL_API_KEY;delete env.ALM_MAIL_FROM}
 console.log('STEP24 optional email: disabled by default, mock transport verification, token replay and reset/revocation passed')
+
+const publicStaged={...env,ALM_V17_ENABLED:'staged',ALM_ACCESS_HASH:'a'.repeat(64),ALM_SIGNING_KEY:'legacy-test-key-'.repeat(4)}
+const stagedReq=(path,options={})=>worker.fetch(new Request(origin+path,options),publicStaged)
+const entry=await stagedReq('/')
+assert.equal(entry.headers.get('location'),'/access/independent')
+const independentPage=await stagedReq(entry.headers.get('location'))
+assert.equal(independentPage.status,200)
+assert.match(await independentPage.text(),/不需要 ChatGPT 帳號/)
+assert.equal((await stagedReq('/access/register')).status,200)
+assert.equal((await stagedReq('/api/member/snapshot')).status,401)
+console.log('Public default independent login, registration and member data protection passed')
