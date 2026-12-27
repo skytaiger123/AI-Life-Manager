@@ -53,7 +53,7 @@ test('bulk removal is scoped, removes linked rules and deliveries, preserves tas
  const first=await c.previewBulkRemoval('alarm')
  expect(first.count).toBe(1)
  await expect(c.removeAll('alarm',first.token,'錯誤')).rejects.toThrow('確認')
- expect(await c.removeAll('alarm',first.token,'全部刪除')).toBe(1)
+ expect(await c.removeAll('alarm',first.token,'確認')).toBe(1)
  expect(await db.events.get(alarm.id)).toBeUndefined()
  expect(await db.events.get(normal.id)).toBeDefined()
  expect((await db.reminderRules.toArray()).map(r=>r.ownerId)).toEqual([normal.id])
@@ -69,7 +69,7 @@ test('stale bulk preview refuses to delete newly created records; calendar remov
  const alarm=await a.create({title:'測試保留鬧鐘',zone,kind:'timer',local:'',minutes:1},now)
  const first=await c.previewBulkRemoval('alarm')
  await a.create({title:'新增鬧鐘',zone,kind:'timer',local:'',minutes:2},now)
- await expect(c.removeAll('alarm',first.token,'全部刪除')).rejects.toThrow('資料已變更')
+ await expect(c.removeAll('alarm',first.token,'確認')).rejects.toThrow('資料已變更')
  expect(await db.events.count()).toBe(2)
  const normal={...newEvent({kind:'timed',startUtc:new Date(now+60000).toISOString(),endUtc:new Date(now+120000).toISOString()},zone),title:'測試重複行程',recurrence:{freq:'daily',interval:1,endMode:'count',count:3} as const}
  const mutation={mode:'create' as const,event:normal}

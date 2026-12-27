@@ -112,7 +112,7 @@ export class CalendarService{
   return d.transaction('r',d.events,d.exceptions,d.reminderRules,async()=>(await this.bulkTargets(kind)).preview)
  }
  async removeAll(kind:BulkEventKind,token:string,confirmation:string){
-  if(confirmation!=='全部刪除')throw Error('請輸入「全部刪除」確認')
+  if(confirmation!==(kind==='alarm'?'確認':'全部刪除'))throw Error(kind==='alarm'?'請按確認刪除鬧鐘':'請輸入「全部刪除」確認')
   const d=this.database
   return d.transaction('rw',d.events,d.exceptions,d.activityLogs,d.reminderRules,d.deliveries,async()=>{
    const {ids,rules,preview}=await this.bulkTargets(kind)

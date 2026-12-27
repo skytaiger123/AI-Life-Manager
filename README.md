@@ -115,4 +115,4 @@ npx playwright install chromium → npm run test:e2e → npm run test:pwa → np
 - 個人化資料經 Zod 驗證存於既有 settings.reportPreferences.personalV1；原 v2 schema 保留，備份及還原涵蓋，與 STEP12 追蹤共存。詳細 docs/STEP13_IMPLEMENTATION.md；npm run test:personal（先 build）。
 
 ## V1.9.3 刪除管理
-「鬧鐘與通知 → 我的鬧鐘」可單筆刪除或全部刪除鬧鐘；「智慧行事曆」點選行程後可刪除單筆或重複系列，上方可全部刪除一般行程。批次清除不限日期，需輸入「全部刪除」；兩類分離且不清除待辦，建議先備份。已手動交接至手機原生時鐘的鬧鐘需到手機時鐘另行管理。
+「鬧鐘與通知 → 我的鬧鐘」可單筆刪除或全部刪除鬧鐘；「智慧行事曆」點選行程後可刪除單筆或重複系列，上方可全部刪除一般行程。批次清除不限日期，鬧鐘按一次「確認」即可，行程仍需輸入「全部刪除」；兩類分離且不清除待辦，建議先備份。已手動交接至手機原生時鐘的鬧鐘需到手機時鐘另行管理。
