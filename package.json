@@ -1,9 +1,9 @@
 {
   "name": "ai-life-manager",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "private": true,
   "type": "module",
-  "description": "AI Life Manager 1.9.0 role-based workspace candidate",
+  "description": "AI Life Manager 1.9.1 role-based workspace candidate",
   "engines": {
     "node": ">=22.12.0"
   },
