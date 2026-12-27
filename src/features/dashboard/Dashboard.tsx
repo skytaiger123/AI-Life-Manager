@@ -1,3 +1,7 @@
+import {WorkspaceChooser,RoleWorkspace} from './RoleWorkspace'
+import {readWorkspace,type WorkspaceMode} from '../../domain/personal/workspace'
+import {personalService} from '../../application/personalService'
+import type {Task} from '../../domain/models'
 import {Link} from 'react-router-dom'
 import {CalendarPlus,ListTodo,AlarmClock,Sparkles,CalendarDays,ArrowRight,Check,Clock3,Flag,CloudSun} from 'lucide-react'
 import {readGuide} from '../../domain/release/onboarding'
@@ -12,6 +16,9 @@ import {contextInsight} from '../../domain/personal/insights'
 export function Dashboard(){
  const {snapshot:s,error}=useProductivity(),[message,setMessage]=useState(''),zone=s?.settings.timeZone??'Asia/Taipei',day=dateInZone(new Date().toISOString(),zone);let stats:ReturnType<typeof report>|null=null,issue='',p=defaults,context:ReturnType<typeof contextInsight>|null=null
  try{if(s){stats=report(s.events,s.exceptions,s.tasks,s.settings,day,'day');p=readProfile(s.settings.reportPreferences);context=contextInsight(s)}}catch(e){issue=String(e)}
+ const mode=readWorkspace(s?.settings.reportPreferences??{}),[switching,setSwitching]=useState(false)
+ const changeMode=async(m:WorkspaceMode)=>{if(!s||switching)return;setSwitching(true);setMessage('');try{await personalService.saveWorkspace(m)}catch(e){setMessage(String(e))}finally{setSwitching(false)}}
+ const complete=async(t:Task)=>{try{await productivity.saveTask({...t,status:'done'},false);setMessage('已完成任務')}catch(e){setMessage(String(e)+'，請至任務管理確認。')}}
  const guide=s?readGuide(s.settings.reportPreferences):null
  const tasks=s?filterTasks(s.tasks,'today',day,zone):[]
  const configured=Boolean(s?.settings.reportPreferences.personalV1),primary=['timeline','tasks','reminders'] as const
@@ -28,13 +35,16 @@ export function Dashboard(){
  }
  return <div className="today-screen">
  <PageHeader title="今日總覽" description={day.replaceAll('-',' / ')+'　'+weekday}><ActionLink to="/calendar">開啟行事曆</ActionLink></PageHeader>
+ <WorkspaceChooser mode={mode} busy={!s||switching} onChange={m=>void changeMode(m)}/>
  {p.displayName&&<h2 className="personal-greeting">{p.displayName}，您好</h2>}
+ {message&&mode==='general'&&<p role="status">{message}</p>}
  {(error||issue)&&<p role="alert">{error||issue}</p>}
+ {mode!=='general'?<RoleWorkspace mode={mode} s={s} day={day} complete={t=>void complete(t)} message={message}/>:<>
  {p.home.includes('timeline')&&<section className="next-event"><div><span className="next-label"><Clock3 size={17}/>{upcoming&&upcoming.start<=now?'正在進行':'接下來'}</span><h2>{!stats?'正在載入…':upcoming?upcoming.event.title:'今天沒有接下來的行程'}</h2><p>{upcoming?fmt(upcoming.start)+' – '+fmt(upcoming.end):'可安排新的行程或專注處理待辦。'}</p></div><Link to={'/calendar?view=day&date='+day} aria-label="查看今日行程"><ArrowRight size={24}/></Link></section>}
  <div className="quick-actions"><Link to={"/calendar?view=day&date="+day+"&new=1"}><CalendarPlus/>新增行程</Link><Link to="/tasks?filter=today&new=1"><ListTodo/>新增待辦</Link><Link to="/notices#new-alarm"><AlarmClock/>設定鬧鐘</Link><Link to="/assistant"><Sparkles/>一句話交辦</Link></div>
  <div className="metrics today-metrics">{[{label:'今日行程',v:stats?.occurrences.length,to:'/calendar?view=day&date='+day,icon:CalendarDays,theme:'schedule'},{label:'今日待辦',v:s?tasks.length:null,to:'/tasks?filter=today',icon:ListTodo,theme:'tasks'},{label:'重要急件',v:s?tasks.filter(t=>priority(t)==='P1').length:null,to:'/tasks?filter=today&priority=P1',icon:Flag,theme:'urgent'},{label:'到期提醒',v:due,to:'/notices#due-reminders',icon:AlarmClock,theme:'reminder'}].map(m=><Link key={m.label} to={m.to} className={'panel metric metric-link '+m.theme}><span><m.icon size={16}/>{m.label}</span><strong>{m.v??'—'}</strong><ArrowRight className="metric-arrow" size={17}/></Link>)}</div>
  <Link className="life-entry" to="/life"><CloudSun size={20}/><span>生活資訊 <small>天氣・放假日・換算</small></span><ArrowRight size={18}/></Link>
  <div className="personal-grid">{order.map(k=><div className="personal-panel" key={k}>{panels[k]}</div>)}</div>
  {guide&&(guide.status==='new'||guide.status==='in_progress')&&<section className="welcome-guide panel"><div><h2>第一次使用？</h2><p>四步完成基本設定與資料保護。</p></div><ActionLink to="/guide">開始使用導引</ActionLink></section>}
- {!configured&&<details className="advanced-fields"><summary>更多今日資訊</summary><div className="personal-grid">{p.home.filter(k=>!primary.some(x=>x===k)).map(k=><div className="personal-panel" key={k}>{panels[k]}</div>)}</div><ActionLink to="/personal">設定個人化首頁</ActionLink></details>}</div>
+ {!configured&&<details className="advanced-fields"><summary>更多今日資訊</summary><div className="personal-grid">{p.home.filter(k=>!primary.some(x=>x===k)).map(k=><div className="personal-panel" key={k}>{panels[k]}</div>)}</div><ActionLink to="/personal">設定個人化首頁</ActionLink></details>}</>}</div>
 }

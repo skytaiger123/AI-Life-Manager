@@ -1,7 +1,6 @@
 # AI 人生事務管家 / AI Life Manager
 
-[GitHub 新手指南](GITHUB_README_新手上傳指南.md)
-
+STEP25 V1.9.0：[公司經營與大學生雙工作台](docs/STEP25_ROLE_WORKSPACE.md)。
 STEP24 V1.8.0 智慧同步與會員安全候選版：[功能、操作與限制](docs/STEP24_SECURE_SYNC.md)。
 
 STEP23 V1.7.0 獨立會員及加密同步候選版：[會員操作、安全及限制](docs/STEP23_MEMBERSHIP.md)。

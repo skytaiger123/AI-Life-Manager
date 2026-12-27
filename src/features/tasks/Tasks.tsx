@@ -23,7 +23,7 @@ function Editor({initial,creating,snapshot,close}:{initial:Task;creating:boolean
 export function Tasks(){
  const [params,setParams]=useSearchParams(),filter=filters.find(f=>f===params.get('filter'))??'today'
  const {snapshot:s,error}=useProductivity(),[editor,setEditor]=useState<{task:Task;create:boolean}|null>(null),[search,setSearch]=useState(''),[cat,setCat]=useState('all'),[message,setMessage]=useState(''),[remove,setRemove]=useState<Task|null>(null),[complete,setComplete]=useState<Task|null>(null),[page,setPage]=useState(0)
- useEffect(()=>{if(s&&params.get("new")==="1"){setEditor({task:newTask(s.settings.timeZone),create:true});setParams({filter},{replace:true})}},[s,params,filter,setParams])
+ useEffect(()=>{if(s&&params.get("new")==="1"){setEditor({task:{...newTask(s.settings.timeZone),categoryId:s.categories.find(c=>!c.hidden&&c.name===params.get('category'))?.id??null},create:true});setParams({filter},{replace:true})}},[s,params,filter,setParams])
  const p=ps.find(v=>v===params.get('priority'))??'all',setP=(value:string)=>{const next=new URLSearchParams(params);if(value==='all')next.delete('priority');else next.set('priority',value);setParams(next)}
  const day=dateInZone(new Date().toISOString(),s?.settings.timeZone??'Asia/Taipei')
  const all=useMemo(()=>s?filterTasks(s.tasks,filter,day,s.settings.timeZone):[],[s,filter,day]),shown=all.filter(t=>(cat==='all'||(cat==='none'?!t.categoryId:t.categoryId===cat))&&(p==='all'||priority(t)===p)&&[t.title,t.description].some(x=>x.toLowerCase().includes(search.toLowerCase())))

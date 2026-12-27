@@ -25,7 +25,7 @@ export function Calendar(){
  const {view}=getCalendarQuery(params)
  const date=isDateOnly(params.get('date')??'')?params.get('date')!:today
  const [editor,setEditor]=useState<Mutation|null>(null),[choice,setChoice]=useState<Occurrence|null>(null),[message,setMessage]=useState(''),[search,setSearch]=useState(''),[category,setCategory]=useState('all'),[dropNote,setDropNote]=useState('')
- useEffect(()=>{if(snapshot&&params.get("new")==="1"){setEditor({mode:"create",event:defaultEvent(date,zone)});setParams({view,date},{replace:true})}},[snapshot,params,date,zone,view,setParams])
+ useEffect(()=>{if(snapshot&&params.get("new")==="1"){setEditor({mode:"create",event:{...defaultEvent(date,zone),categoryId:snapshot.categories.find(c=>!c.hidden&&c.name===params.get('category'))?.id??null}});setParams({view,date},{replace:true})}},[snapshot,params,date,zone,view,setParams])
  function update(v:CalendarView,d:string){setParams({view:v,date:d})}
  useEffect(()=>{const handle=(e:Event)=>{setDropNote('');setEditor({mode:'create',event:(e as CustomEvent<CalendarEvent>).detail})};window.addEventListener('calendar-copy',handle);return()=>window.removeEventListener('calendar-copy',handle)},[])
  function edit(m:Mutation,note=''){setChoice(null);setDropNote(note);setEditor(m)}

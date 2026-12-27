@@ -1,3 +1,4 @@
+import {workspaceKey,workspaceModes,type WorkspaceMode} from '../domain/personal/workspace'
 import {db,LifeDatabase} from '../infrastructure/db/database'
 import {CalendarService,newEvent,type Mutation} from './calendarService'
 import {profileKey,profileSchema,readProfile,templateSchema,templateRow,type Profile,type TemplateRow} from '../domain/personal/profile'
@@ -12,6 +13,10 @@ export class PersonalService{
  private previews=new Map<string,Stored>()
  constructor(readonly database:LifeDatabase=db){this.calendar=new CalendarService(database)}
  private async update(fn:(p:Profile)=>void|Promise<void>){const d=this.database;await this.calendar.initialize();return d.transaction('rw',d.settings,d.categories,async()=>{const s=(await d.settings.get('settings'))!,p=readProfile(s.reportPreferences);await fn(p);await d.settings.put({...s,reportPreferences:{...s.reportPreferences,[profileKey]:profileSchema.parse(p)}})})}
+ async saveWorkspace(mode:WorkspaceMode){
+  if(!workspaceModes.includes(mode))throw Error('無效工作台')
+  const d=this.database;await this.calendar.initialize();await d.transaction('rw',d.settings,async()=>{const s=(await d.settings.get('settings'))!;await d.settings.put({...s,reportPreferences:{...s.reportPreferences,[workspaceKey]:mode}})})
+ }
  savePreferences(value:Pick<Profile,'mode'|'displayName'|'focusMinutes'|'home'>){return this.update(p=>{Object.assign(p,value)})}
  addRole(name:string,kind:'work'|'life'){return this.update(p=>{p.roles.push({id:crypto.randomUUID(),name,kind})})}
  assignCategory(categoryId:string,roleId:string){return this.update(async p=>{if(!await this.database.categories.get(categoryId))throw Error('分類不存在');if(roleId==='auto')delete p.categoryRoles[categoryId];else p.categoryRoles[categoryId]=roleId})}
