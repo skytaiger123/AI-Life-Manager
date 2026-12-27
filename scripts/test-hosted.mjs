@@ -60,3 +60,14 @@ assert.equal((await request('/calendar',{headers:{cookie,...memberA}},staged)).s
 assert.equal((await request('/assets/arbitrary.js',{},staged)).status,401)
 assert.equal((await request('/api/access/session',{},staged)).status,401)
 console.log('Default independent login and explicit legacy archive access regressions passed')
+
+const {readFileSync}=await import('node:fs')
+for(const n of ['06','07','08','09','10','11','12','13','14','16','17','18','19','20']){
+ const path='/assets/alarm-'+n+'.mp3'
+ assert.equal((await request(path)).status,401)
+ const snd=await request(path,{headers})
+ assert.equal(snd.status,200)
+ assert.equal(snd.headers.get('content-type'),'audio/mpeg')
+ assert.deepEqual(Buffer.from(await snd.arrayBuffer()),readFileSync('public'+path))
+}
+console.log('All 14 uploaded MP3 files: authenticated delivery, MIME and byte integrity passed')
