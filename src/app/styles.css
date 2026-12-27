@@ -99,3 +99,12 @@ html.member-locked body::before{content:"正在確認會員身分…";display:bl
 @media(max-width:480px){.workspace-switch{width:100%;gap:3px;padding:4px;margin-bottom:12px}.workspace-switch button{flex:1;font-size:14px;padding:7px 5px;gap:4px}.workspace-switch button svg{width:16px;height:16px}.role-workspace{gap:12px}.role-hero{padding:19px;display:block;min-height:0}.role-hero-link{margin-top:14px;width:fit-content}.role-actions,.role-metrics{gap:8px}.role-actions a{padding:12px 10px;min-height:54px;gap:8px;font-size:14px}.role-metric{padding:12px;gap:8px}.role-metric span{font-size:13px}.role-metric strong{font-size:28px}.role-card{padding:16px}.role-hero h2{margin:10px 0 13px}.role-tools{gap:8px}}
 
 .alarm-sound h3{margin:0}.alarm-sound .sound-state{margin:0;padding:10px 12px;background:#eef6f5;border-radius:8px}.alarm-banner{flex-wrap:wrap}.alarm-banner .row{flex-wrap:wrap}.alarm-sound .row{flex-wrap:wrap}
+
+/* Destructive actions are clearly distinguished and require confirmation. */
+.bulk-delete-button{color:#a5212d;border-color:#e1b7bb;background:transparent}
+.bulk-delete-button:not(:disabled):hover{background:#fff1f2;color:#861c27}
+.delete-heading,.calendar-delete-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.calendar-delete-bar{margin-bottom:12px}
+.delete-heading h3{margin:0}
+.bulk-delete-dialog{max-width:min(480px,calc(100% - 24px))}
+.bulk-delete-dialog .row{justify-content:flex-end}

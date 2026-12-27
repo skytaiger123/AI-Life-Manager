@@ -1,4 +1,5 @@
 import { liveQuery } from 'dexie'
+import {isAlarm} from '../domain/calendar/alarmMarker'
 import type {CalendarEvent, Category, RecurrenceException, Settings, Timing} from '../domain/models'
 import {DEFAULT_SETTINGS} from '../domain/models'
 import { expand, compare, suggestions, dateInZone, occurrenceKey, intervals, type Occurrence, type Warning } from '../domain/calendar/engine'
@@ -14,6 +15,8 @@ export function newEvent(timing:Timing,zone:string):CalendarEvent{return {...met
 const DEFAULT_CATEGORIES=[['工作','#326BCA'],['會議','#B33A51'],['私人','#258065'],['家庭','#AA6A24'],['學習','#8055B7'],['健康','#AE4F81'],['財務','#287D86'],['休閒','#64748B']]
 export interface Snapshot{events:CalendarEvent[];categories:Category[];exceptions:RecurrenceException[];settings:Settings}
 export interface Mutation {event:CalendarEvent;mode:'create'|'series'|'single';key?:string;exceptionRevision?:number;clearExceptions?:boolean}
+export type BulkEventKind='alarm'|'calendar'
+export interface BulkRemovalPreview{count:number;token:string}
 export interface Preview{warnings:Warning[];alternatives:Timing[];token:string;note:string}
 export class CalendarService{
  constructor(private readonly database:LifeDatabase=db){}
@@ -94,6 +97,35 @@ export class CalendarService{
     for(const rule of rules){await d.deliveries.where('reminderRuleId').equals(rule.id).delete();await d.reminderRules.delete(rule.id)}
    }
    await this.log('刪除','event',id)
+  })
+ }
+ private async bulkTargets(kind:BulkEventKind){
+  if(kind!=='alarm'&&kind!=='calendar')throw Error('不支援的刪除類型')
+  const d=this.database,events=(await d.events.toArray()).filter(e=>isAlarm(e)===(kind==='alarm')),ids=events.map(e=>e.id)
+  const exceptions=ids.length?await d.exceptions.where('masterId').anyOf(ids).toArray():[]
+  const rules=ids.length?await d.reminderRules.where('[ownerType+ownerId]').anyOf(ids.map(id=>['event',id])).toArray():[]
+  const revisions=(rows:{id:string;revision:number}[])=>rows.map(r=>[r.id,r.revision]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))
+  return {ids,rules,preview:{count:ids.length,token:JSON.stringify([kind,revisions(events),revisions(exceptions),revisions(rules)])}}
+ }
+ async previewBulkRemoval(kind:BulkEventKind):Promise<BulkRemovalPreview>{
+  const d=this.database
+  return d.transaction('r',d.events,d.exceptions,d.reminderRules,async()=>(await this.bulkTargets(kind)).preview)
+ }
+ async removeAll(kind:BulkEventKind,token:string,confirmation:string){
+  if(confirmation!=='全部刪除')throw Error('請輸入「全部刪除」確認')
+  const d=this.database
+  return d.transaction('rw',d.events,d.exceptions,d.activityLogs,d.reminderRules,d.deliveries,async()=>{
+   const {ids,rules,preview}=await this.bulkTargets(kind)
+   if(preview.token!==token)throw Error('資料已變更，請取消後重新確認')
+   if(!ids.length)return 0
+   await d.events.bulkDelete(ids)
+   await d.exceptions.where('masterId').anyOf(ids).delete()
+   if(rules.length){
+    await d.deliveries.where('reminderRuleId').anyOf(rules.map(r=>r.id)).delete()
+    await d.reminderRules.bulkDelete(rules.map(r=>r.id))
+   }
+   await this.log(kind==='alarm'?'全部刪除鬧鐘':'全部刪除行程','event',kind)
+   return ids.length
   })
  }
  async saveCategory(input:{name:string;color:string;hidden:boolean;sortOrder:number},old?:Category){

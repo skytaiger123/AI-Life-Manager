@@ -3,9 +3,9 @@ import {CalendarService,newEvent,freshId} from './calendarService'
 import {validateEvent} from '../shared/validation/calendar'
 import {ruleSchema} from '../domain/productivity/logic'
 import {localInstant} from '../domain/calendar/engine'
-import type {CalendarEvent,RecurrenceRule} from '../domain/models'
-export const ALARM_MARKER='[ALM_ALARM_V1]'
-export const isAlarm=(e:CalendarEvent)=>e.description===ALARM_MARKER
+import type {RecurrenceRule} from '../domain/models'
+import {ALARM_MARKER,isAlarm} from '../domain/calendar/alarmMarker'
+export {ALARM_MARKER,isAlarm}
 export type AlarmInput={title:string;zone:string;kind:'once'|'daily'|'weekdays'|'weekly'|'timer';local:string;minutes:number}
 export class AlarmService{
  constructor(readonly database:LifeDatabase=db){}

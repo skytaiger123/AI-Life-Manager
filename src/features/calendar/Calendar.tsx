@@ -2,6 +2,8 @@ import {useEffect,useMemo,useState} from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react'
 import { Card, PageHeader } from '../../components/Ui'
+import {BulkDeleteEvents} from '../../components/BulkDeleteEvents'
+import {isAlarm} from '../../domain/calendar/alarmMarker'
 import { addDays, getCalendarQuery, isDateOnly, monthCells, movePeriod, startOfWeek, views, type CalendarView } from '../../shared/time/date'
 import { useCalendar } from '../../application/useCalendar'
 import { calendarService,draftFromOccurrence,type Mutation } from '../../application/calendarService'
@@ -47,6 +49,7 @@ export function Calendar(){
  }
  const create=(d=date)=>edit({mode:'create',event:defaultEvent(d,zone)})
  return <><PageHeader title="智慧行事曆" description={''+zone}><button className="primary" onClick={()=>create()} disabled={!snapshot}><Plus size={18}/>新增行程</button></PageHeader>
+  <div className="calendar-delete-bar"><span className="muted">點選行程即可編輯或刪除。</span><BulkDeleteEvents kind="calendar" count={snapshot?.events.filter(e=>!isAlarm(e)).length??0} disabled={!snapshot} onDeleted={setMessage}/></div>
 
   {error&&<div className="warning" role="alert">資料庫無法使用：{error} <button onClick={retry}>重試</button></div>}{message&&<div className="ok" role="status">{message}</div>}
   <Card className="calendar-panel"><div className="cal-toolbar"><div className="row"><button aria-label="上一期間" onClick={()=>update(view,movePeriod(date,view,-1))}><ChevronLeft size={20}/></button><button onClick={()=>update(view,today)}>今天</button><button aria-label="下一期間" onClick={()=>update(view,movePeriod(date,view,1))}><ChevronRight size={20}/></button></div><strong>{title}</strong><label className="date-picker"><span className="sr-only">定位日期</span><input type="date" value={date} onChange={e=>{if(isDateOnly(e.target.value))update(view,e.target.value)}}/></label><div className="segments" aria-label="行事曆視圖">{views.map(v=><button key={v} aria-pressed={v===view} className={view===v?'selected':''} onClick={()=>update(v,date)}>{labels[v]}</button>)}</div></div>
