@@ -1,5 +1,5 @@
 /* global ASSETS, hex, sign, encoder, security, readLimited, equal, readCookie, sameOrigin, digest, redirect, send, json, life */
-// STEP23: independent invitation-only accounts. Platform identity is retained for site owner admin.
+// Independent accounts with optional, validated invitations. Platform identity is retained for site owner admin.
 const M_COOKIE='__Host-alm_member',M_CSRF='__Host-alm_form',M_LIMIT=512*1024
 const mRandom=(n=32)=>hex(crypto.getRandomValues(new Uint8Array(n)))
 const mEscape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -32,8 +32,8 @@ function mPage(title,content,message='',status=200,nonce=mRandom(16),extra={}){
 }
 const mForm=(action,body,label)=>`<form method="post" action="${action}"><input type="hidden" name="csrf" value="__NONCE__">${body}<button type="submit">${label}</button></form>`
 const mInput=(name,label,type='text',attrs='')=>`<label for="${name}">${label}</label><input id="${name}" name="${name}" type="${type}" required ${attrs}>`
-const mLogin=(message='',status=200)=>mPage('AI 人生事務管家｜會員登入',`<p>直接使用個人會員帳號及密碼登入，不需要 ChatGPT 帳號。</p>${mForm('/access/login',mInput('username','會員帳號','text','autocomplete="username" maxlength="40"')+mInput('password','個人密碼','password','autocomplete="current-password" maxlength="128"')+'<label for="otp">雙重驗證碼（已啟用才需輸入）</label><input id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6">','登入')}<nav><a href="/access/register">首次註冊</a><a href="/access/recover">復原碼重設</a><a href="/access/email-reset">電子郵件重設</a><a href="/admin">管理員</a><a href="/access/legacy">舊版 ChatGPT 會員（備份舊資料）</a></nav><p><small>首次註冊需由管理員發給你的個別邀請碼。會員不需 ChatGPT 帳號。現有舊資料不會自動搬移。</small></p>`,message,status)
-const mRegister=(message='',status=200)=>mPage('建立個人會員',mForm('/access/register',mInput('invite','個別邀請碼','text','maxlength="64" autocomplete="off"')+mInput('username','會員帳號（3–40 位英數、底線、點、連字號）','text','maxlength="40" autocomplete="username"')+mInput('password','個人密碼（至少 12 字元）','password','minlength="12" maxlength="128" autocomplete="new-password"')+mInput('repeat','再次輸入個人密碼','password','minlength="12" maxlength="128" autocomplete="new-password"'),'建立會員')+'<p><a href="/access/independent">返回登入</a></p>',message,status)
+const mLogin=(message='',status=200)=>mPage('AI 人生事務管家｜會員登入',`<p>直接使用個人會員帳號及密碼登入，不需要 ChatGPT 帳號。</p>${mForm('/access/login',mInput('username','會員帳號','text','autocomplete="username" maxlength="40"')+mInput('password','個人密碼','password','autocomplete="current-password" maxlength="128"')+'<label for="otp">雙重驗證碼（已啟用才需輸入）</label><input id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6">','登入')}<nav><a href="/access/register">首次註冊</a><a href="/access/recover">復原碼重設</a><a href="/access/email-reset">電子郵件重設</a><a href="/admin">管理員</a><a href="/access/legacy">舊版 ChatGPT 會員（備份舊資料）</a></nav><p><small>首次註冊可直接建立帳號；若有管理員提供的邀請碼，也可填寫。會員不需 ChatGPT 帳號。現有舊資料不會自動搬移。</small></p>`,message,status)
+const mRegister=(message='',status=200)=>mPage('建立個人會員',mForm('/access/register',mInput('username','會員帳號（3–40 位英數、底線、點、連字號）','text','maxlength="40" autocomplete="username"')+mInput('password','個人密碼（至少 12 字元）','password','minlength="12" maxlength="128" autocomplete="new-password"')+mInput('repeat','再次輸入個人密碼','password','minlength="12" maxlength="128" autocomplete="new-password"')+'<label for="invite">個別邀請碼（選填）</label><input id="invite" name="invite" type="text" maxlength="64" autocomplete="off" placeholder="沒有邀請碼可留空"><p><small>沒有邀請碼也能直接註冊；若填寫，系統會檢查邀請碼是否有效。</small></p>','建立會員')+'<p><a href="/access/independent">返回登入</a></p>',message,status)
 const mRecover=(message='',status=200)=>mPage('重設會員密碼',mForm('/access/recover',mInput('username','會員帳號','text','maxlength="40"')+mInput('recovery','註冊時保存的一次性復原碼','text','maxlength="64" autocomplete="off"')+mInput('password','新密碼（至少 12 字元）','password','minlength="12" maxlength="128" autocomplete="new-password"')+mInput('repeat','再次輸入新密碼','password','minlength="12" maxlength="128" autocomplete="new-password"'),'重設密碼')+'<p>無需電子郵件。若遺失復原碼，管理員不能讀取或找回你的密碼及加密資料。</p><a href="/access/independent">返回登入</a>',message,status)
 async function mFormRead(req,url){
  if(!req.headers.get('content-type')?.toLowerCase().startsWith('application/x-www-form-urlencoded'))return null
@@ -121,13 +121,22 @@ async function memberV17(req,env,url,ip,ctx){
   if(!await mRate(env,'auth-ip:'+ip,20,600000)||!await mRate(env,'auth-user:'+name,8,600000))return mLogin('嘗試次數過多，請稍後再試',429)
   if(p==='/access/register'){
    const invite=(form.get('invite')||'').trim().toLowerCase()
-   if(!mNameValid(name)||!mPasswordValid(pw)||pw!==form.get('repeat')||!/^[a-f0-9]{32}$/.test(invite))return mRegister('請確認帳號、邀請碼和兩次密碼格式',400)
-   const h=await mHash(env,'invite',invite),id=mRandom(16),salt=mRandom(16),recovery=mRandom(24),passwordHash=await mPassword(env,pw,salt),recoveryHash=await mHash(env,'recovery',recovery)
+   if(!mNameValid(name)||!mPasswordValid(pw)||pw!==form.get('repeat'))return mRegister('請確認帳號及兩次密碼格式',400)
+   if(invite&&!/^[a-f0-9]{32}$/.test(invite))return mRegister('邀請碼格式不正確；沒有邀請碼可留空',400)
+   // Open registration is explicitly allowed; keep normal auth limits and a tighter per-IP limit.
+   if(!invite&&!await mRate(env,'open-registration:'+ip,5,600000))return mRegister('註冊次數過多，請稍後再試',429)
+   const id=mRandom(16),salt=mRandom(16),recovery=mRandom(24),passwordHash=await mPassword(env,pw,salt),recoveryHash=await mHash(env,'recovery',recovery)
    try{
-    const r=await db.batch([mStmt(db,"INSERT INTO alm_members(id,username,password_hash,salt,recovery_hash,status,role,created_at) SELECT ?,?,?,?,?,'active','member',? WHERE EXISTS(SELECT 1 FROM alm_invites WHERE code_hash=? AND used_by IS NULL AND revoked=0 AND expires_at>?)",id,name,passwordHash,salt,recoveryHash,now,h,now),mStmt(db,'UPDATE alm_invites SET used_by=? WHERE code_hash=? AND used_by IS NULL AND revoked=0 AND expires_at>? AND EXISTS(SELECT 1 FROM alm_members WHERE id=?)',id,h,now,id)])
-    if(!mChanged(r[0])||!mChanged(r[1]))return mRegister('邀請碼無效、已使用或過期',400)
+    if(invite){
+     const h=await mHash(env,'invite',invite)
+     const r=await db.batch([mStmt(db,"INSERT INTO alm_members(id,username,password_hash,salt,recovery_hash,status,role,created_at) SELECT ?,?,?,?,?,'active','member',? WHERE EXISTS(SELECT 1 FROM alm_invites WHERE code_hash=? AND used_by IS NULL AND revoked=0 AND expires_at>?)",id,name,passwordHash,salt,recoveryHash,now,h,now),mStmt(db,'UPDATE alm_invites SET used_by=? WHERE code_hash=? AND used_by IS NULL AND revoked=0 AND expires_at>? AND EXISTS(SELECT 1 FROM alm_members WHERE id=?)',id,h,now,id)])
+     if(!mChanged(r[0])||!mChanged(r[1]))return mRegister('邀請碼無效、已使用或過期',400)
+    }else{
+     const r=await mRun(db,"INSERT INTO alm_members(id,username,password_hash,salt,recovery_hash,status,role,created_at) VALUES(?,?,?,?,?,'active','member',?)",id,name,passwordHash,salt,recoveryHash,now)
+     if(!mChanged(r))return mRegister('註冊未成功，請再試一次',409)
+    }
    }catch{return mRegister('帳號已使用或註冊未成功',409)}
-   await mAudit(db,'member.registered',id)
+   await mAudit(db,invite?'member.registered':'member.registered.open',id)
    return mPage('會員已建立','<p>請在安全位置保存以下一次性復原碼。遺失後無法用它重設密碼。</p><p><code>'+recovery+'</code></p><a class="primary" href="/access/independent">前往登入</a>')
   }
   const m=mNameValid(name)?await mFirst(db,'SELECT * FROM alm_members WHERE username=?',name):null
