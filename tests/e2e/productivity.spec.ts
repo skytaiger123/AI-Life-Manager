@@ -12,3 +12,23 @@ test('T16 report empty denominator, selected task',async({page})=>{
 test('T17–18 export reset restore and invalid file',async({page})=>{
  await page.goto('/tasks?filter=all');await page.getByRole('button',{name:'新增任務'}).click();await page.getByLabel('任務名稱').fill('備份測試');await page.getByRole('button',{name:'儲存任務'}).click();await expect(page.getByRole('button',{name:'編輯 備份測試'})).toBeVisible();await page.goto('/settings/data');const downloaded=page.waitForEvent('download');await page.getByRole('button',{name:'下載 JSON 備份'}).click();const dl=await downloaded;const bytes=await readFile((await dl.path())!);await page.getByRole('button',{name:'清除全部資料',exact:true}).click();await page.getByLabel('輸入「清除」二次確認').fill('清除');await page.getByRole('button',{name:'確認清除全部資料'}).click();await expect(page.getByRole('status')).toContainText('已清除資料');await page.getByLabel('選擇 JSON 備份').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{}')});await expect(page.getByRole('status')).toContainText('操作失敗');await page.getByLabel('選擇 JSON 備份').setInputFiles({name:'good.json',mimeType:'application/json',buffer:bytes});await expect(page.getByRole('status')).toContainText('驗證通過');await page.getByLabel('輸入「還原」確認').fill('還原');await page.getByRole('button',{name:'確認還原資料'}).click();await expect(page.getByRole('status')).toContainText('資料已還原');await page.goto('/tasks?filter=all');await expect(page.getByRole('button',{name:'編輯 備份測試'})).toBeVisible()
 })
+
+test('deleting the task being edited closes the stale form without affecting other tasks',async({page})=>{
+ await page.goto('/tasks?filter=all')
+ for(const title of ['保留測試任務','刪除測試任務']){
+  await page.getByRole('button',{name:'新增任務'}).click()
+  await page.getByLabel('任務名稱').fill(title)
+  await page.getByRole('button',{name:'儲存任務'}).click()
+  await expect(page.getByRole('button',{name:'編輯 '+title,exact:true})).toBeVisible()
+ }
+ await page.getByRole('button',{name:'編輯 刪除測試任務',exact:true}).click()
+ await expect(page.getByRole('heading',{name:'編輯待辦'})).toBeVisible()
+ await page.getByRole('button',{name:'刪除 刪除測試任務',exact:true}).click()
+ await page.getByRole('button',{name:'確認刪除任務'}).click()
+ await expect(page.getByRole('heading',{name:'編輯待辦'})).toHaveCount(0)
+ await expect(page.getByRole('button',{name:'編輯 刪除測試任務',exact:true})).toHaveCount(0)
+ await expect(page.getByRole('button',{name:'編輯 保留測試任務',exact:true})).toBeVisible()
+ await page.reload()
+ await expect(page.getByRole('button',{name:'編輯 保留測試任務',exact:true})).toBeVisible()
+ await expect(page.getByRole('button',{name:'編輯 刪除測試任務',exact:true})).toHaveCount(0)
+})
