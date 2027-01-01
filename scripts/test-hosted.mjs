@@ -49,8 +49,18 @@ assert.equal((await formPost({cookie:nonceCookie},'wrong')).status,403)
 console.log('Hosted invite, member identity, isolation, session, CSRF, asset and API security assertions passed')
 
 const staged={...env,ALM_V17_ENABLED:'staged'}
-assert.equal((await request('/',{},staged)).headers.get('location'),'/access/independent')
-assert.equal((await request('/calendar',{},staged)).headers.get('location'),'/access/independent')
+for(const route of ['/','/calendar','/tasks','/notices','/assistant','/settings/data','/sync']){
+ const guest=await request(route,{},staged)
+ assert.equal(guest.status,200)
+ const html=await guest.text()
+ assert.match(html,/name="alm-member-mode" content="guest"/)
+ assert.doesNotMatch(html,/name="alm-member-scope"/)
+ assert.equal(guest.headers.get('cache-control'),'no-store')
+}
+assert.equal((await request(asset,{},staged)).status,200)
+assert.equal((await request('/api/member/snapshot',{},staged)).status,503) // member service absent, no bypass
+assert.equal((await request('/api/life/rate?base=USD',{method:'POST'},staged)).status,403)
+assert.equal((await request('/sw.js',{},staged)).status,401)
 assert.equal((await request('/access',{},staged)).headers.get('location'),'/access/independent')
 assert.equal((await request('/access/legacy',{},staged)).headers.get('location'),'/access/legacy-login')
 assert.match(await (await request('/access/legacy-login',{},staged)).text(),/體驗邀請碼/)

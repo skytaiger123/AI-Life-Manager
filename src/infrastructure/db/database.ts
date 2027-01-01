@@ -12,4 +12,6 @@ export class LifeDatabase extends Dexie{
 // client query parameter, browser preference, email or shared invite.
 export function memberDatabaseName(scope:string){if(!/^[a-f0-9]{64}$/.test(scope))throw Error('會員身分未驗證');return 'ai-life-manager-member-v1-'+scope}
 export const memberScope=import.meta.env.VITE_ALM_HOSTED==='true'?(document.querySelector<HTMLMetaElement>('meta[name="alm-member-scope"]')?.content||''):''
-export const db=new LifeDatabase(import.meta.env.VITE_ALM_HOSTED==='true'?memberDatabaseName(memberScope):'ai-life-manager')
+export const GUEST_DATABASE_NAME='ai-life-manager-guest-v1'
+export const guestMode=import.meta.env.VITE_ALM_HOSTED==='true'&&document.querySelector<HTMLMetaElement>('meta[name="alm-member-mode"]')?.content==='guest'
+export const db=new LifeDatabase(import.meta.env.VITE_ALM_HOSTED==='true'?(guestMode?GUEST_DATABASE_NAME:memberDatabaseName(memberScope)):'ai-life-manager')

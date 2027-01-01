@@ -46,9 +46,24 @@ async function life(req,url,ip){if(req.method!=='POST'||!sameOrigin(req,url)||re
  if(!allowed('upstream',20,60000))return json({error:'請稍後重試'},429)
  try{const result=await fetch(target,{headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)});if(!result.ok||!result.headers.get('content-type')?.includes('json'))throw Error();const data=JSON.parse(new TextDecoder().decode(await readLimited(result.body,512*1024)));const item={fetchedAt:Date.now(),data};if(cache.size>=32)cache.delete(cache.keys().next().value);cache.set(target.href,item);return json(item)}catch{return json({error:'公開來源暫時無法取得'},502)}
 }
+// Public guest workspace: only static app resources and bounded public-information
+// queries. Never issue a member scope, authenticate a guest, or touch member data.
+const GUEST_ROUTES=new Set(['/','/calendar','/tasks','/notices','/assistant','/assistant/planning','/life','/efficiency','/personal','/search','/reports','/settings','/settings/data','/settings/security','/guide','/sync'])
+function guestEnabled(env){return env.ALM_V17_ENABLED==='staged'||env.ALM_V17_ENABLED==='1'}
+async function guestResponse(req,url,ip){
+ const p=url.pathname
+ if(p.startsWith('/api/life/'))return life(req,url,ip)
+ if(!['GET','HEAD'].includes(req.method))return null
+ const page=GUEST_ROUTES.has(p),item=page?ASSETS['/index.html']:((p.startsWith('/assets/')||p.startsWith('/icons/')||p==='/favicon.svg'||p==='/favicon.ico')?ASSETS[p]:null)
+ if(!item)return null
+ let body=Uint8Array.from(atob(item.data),c=>c.charCodeAt(0))
+ if(page)body=encoder.encode(new TextDecoder().decode(body).replace('<head>','<head><meta name="alm-member-mode" content="guest">'))
+ return send(req.method==='HEAD'?null:body,200,{'Content-Type':item.type})
+}
 export default {async fetch(req,env,ctx){try{
  const url=new URL(req.url),p=url.pathname,ip=req.headers.get('cf-connecting-ip')||'unknown'
  const staged=env.ALM_V17_ENABLED==='staged'
+ if(guestEnabled(env)&&!readCookie(req,M_COOKIE)&&!readCookie(req,cookieName)){const guest=await guestResponse(req,url,ip);if(guest)return guest}
  if(staged&&p==='/access/legacy'&&req.method==='GET')return redirect('/access/legacy-login',mCookie(M_COOKIE,'',0))
  if(staged&&p==='/access'&&req.method==='GET')return redirect('/access/independent')
  if(env.ALM_V17_ENABLED==='1'||(env.ALM_V17_ENABLED==='staged'&&(p==='/admin'||p.startsWith('/account')||p==='/access/independent'||['/access/login','/access/register','/access/recover','/access/email-reset'].includes(p)||p.startsWith('/api/member/')||readCookie(req,M_COOKIE))))return await memberV17(req,env,url,ip,ctx)
@@ -57,6 +72,7 @@ export default {async fetch(req,env,ctx){try{
  if(p==='/access/logout'&&req.method==='POST'){if(!sameOrigin(req,url))return send('拒絕跨站請求',403);return redirect(SIGNOUT,cookie(''))}
  const authed=await authenticated(req,env)
  if((p==='/access'||(staged&&p==='/access/legacy-login'))&&req.method==='GET')return authed?redirect('/member'):login()
+ if(!authed&&guestEnabled(env)){const guest=await guestResponse(req,url,ip);if(guest)return guest}
  if(!authed)return p.startsWith('/api/')||p.startsWith('/assets/')||p.includes('.')?send('需要登入',401):redirect(staged?'/access/independent':'/access')
  const scope=await memberScope(req)
  if(p==='/member'&&req.method==='GET')return scope?redirect('/'):memberPage()

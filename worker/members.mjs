@@ -1,4 +1,4 @@
-/* global ASSETS, hex, sign, encoder, security, readLimited, equal, readCookie, sameOrigin, digest, redirect, send, json, life */
+/* global ASSETS, hex, sign, encoder, security, readLimited, equal, readCookie, sameOrigin, digest, redirect, send, json, life, guestResponse, guestEnabled */
 // Independent accounts with optional, validated invitations. Platform identity is retained for site owner admin.
 const M_COOKIE='__Host-alm_member',M_CSRF='__Host-alm_form',M_LIMIT=512*1024
 const mRandom=(n=32)=>hex(crypto.getRandomValues(new Uint8Array(n)))
@@ -32,7 +32,7 @@ function mPage(title,content,message='',status=200,nonce=mRandom(16),extra={}){
 }
 const mForm=(action,body,label)=>`<form method="post" action="${action}"><input type="hidden" name="csrf" value="__NONCE__">${body}<button type="submit">${label}</button></form>`
 const mInput=(name,label,type='text',attrs='')=>`<label for="${name}">${label}</label><input id="${name}" name="${name}" type="${type}" required ${attrs}>`
-const mLogin=(message='',status=200)=>mPage('AI 人生事務管家｜會員登入',`<p>直接使用個人會員帳號及密碼登入，不需要 ChatGPT 帳號。</p>${mForm('/access/login',mInput('username','會員帳號','text','autocomplete="username" maxlength="40"')+mInput('password','個人密碼','password','autocomplete="current-password" maxlength="128"')+'<label for="otp">雙重驗證碼（已啟用才需輸入）</label><input id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6">','登入')}<nav><a href="/access/register">首次註冊</a><a href="/access/recover">復原碼重設</a><a href="/access/email-reset">電子郵件重設</a><a href="/admin">管理員</a><a href="/access/legacy">舊版 ChatGPT 會員（備份舊資料）</a></nav><p><small>首次註冊可直接建立帳號；若有管理員提供的邀請碼，也可填寫。會員不需 ChatGPT 帳號。現有舊資料不會自動搬移。</small></p>`,message,status)
+const mLogin=(message='',status=200)=>mPage('AI 人生事務管家｜會員登入',`<p>直接使用個人會員帳號及密碼登入，不需要 ChatGPT 帳號。</p><p><a class="primary" href="/">免密碼直接使用訪客版</a></p>${mForm('/access/login',mInput('username','會員帳號','text','autocomplete="username" maxlength="40"')+mInput('password','個人密碼','password','autocomplete="current-password" maxlength="128"')+'<label for="otp">雙重驗證碼（已啟用才需輸入）</label><input id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6">','登入')}<nav><a href="/access/register">首次註冊</a><a href="/access/recover">復原碼重設</a><a href="/access/email-reset">電子郵件重設</a><a href="/admin">管理員</a><a href="/access/legacy">舊版 ChatGPT 會員（備份舊資料）</a></nav><p><small>首次註冊可直接建立帳號；若有管理員提供的邀請碼，也可填寫。會員不需 ChatGPT 帳號。現有舊資料不會自動搬移。</small></p>`,message,status)
 const mRegister=(message='',status=200)=>mPage('建立個人會員',mForm('/access/register',mInput('username','會員帳號（3–40 位英數、底線、點、連字號）','text','maxlength="40" autocomplete="username"')+mInput('password','個人密碼（至少 12 字元）','password','minlength="12" maxlength="128" autocomplete="new-password"')+mInput('repeat','再次輸入個人密碼','password','minlength="12" maxlength="128" autocomplete="new-password"')+'<label for="invite">個別邀請碼（選填）</label><input id="invite" name="invite" type="text" maxlength="64" autocomplete="off" placeholder="沒有邀請碼可留空"><p><small>沒有邀請碼也能直接註冊；若填寫，系統會檢查邀請碼是否有效。</small></p>','建立會員')+'<p><a href="/access/independent">返回登入</a></p>',message,status)
 const mRecover=(message='',status=200)=>mPage('重設會員密碼',mForm('/access/recover',mInput('username','會員帳號','text','maxlength="40"')+mInput('recovery','註冊時保存的一次性復原碼','text','maxlength="64" autocomplete="off"')+mInput('password','新密碼（至少 12 字元）','password','minlength="12" maxlength="128" autocomplete="new-password"')+mInput('repeat','再次輸入新密碼','password','minlength="12" maxlength="128" autocomplete="new-password"'),'重設密碼')+'<p>無需電子郵件。若遺失復原碼，管理員不能讀取或找回你的密碼及加密資料。</p><a href="/access/independent">返回登入</a>',message,status)
 async function mFormRead(req,url){
@@ -160,6 +160,7 @@ async function memberV17(req,env,url,ip,ctx){
   if(session)await mRun(db,'DELETE FROM alm_sessions WHERE token_hash=?',session.token_hash)
   return redirect('/access/independent',mCookie(M_COOKIE,'',0))
  }
+ if(!session&&guestEnabled(env)){const guest=await guestResponse(req,url,ip);if(guest)return guest}
  if(!session)return p.startsWith('/api/')||p.startsWith('/assets/')||p.includes('.')?send('需要會員登入',401):redirect('/access/independent')
  if(p==='/account/email')return mEmailAccount(req,env,url,session,ip)
  if(p==='/account/devices')return mDevices(req,env,url,session)

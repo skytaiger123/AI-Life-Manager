@@ -3,7 +3,7 @@ import {Link} from 'react-router-dom'
 import {Card,PageHeader,StageNotice} from '../../components/Ui'
 import {backupService,parseBackup} from '../../application/backup'
 import {encryptBackup,decryptBackup} from '../../application/secureBackup'
-import {memberScope} from '../../infrastructure/db/database'
+import {memberScope,guestMode} from '../../infrastructure/db/database'
 import {memberRequest,startAutoSync,stopAutoSync,subscribeSync,syncState} from '../../application/autoSync'
 type Snapshot={revision:number;encrypted:string|null;updated_at:number|null}
 const limit=512*1024
@@ -16,7 +16,7 @@ export function EncryptedSync(){
  const act=async(fn:()=>Promise<void>)=>{if(locked.current)return;locked.current=true;setPending(true);setStatus('');try{await fn()}catch(e){setStatus(e instanceof Error?e.message:'同步失敗')}finally{setPending(false);locked.current=false}}
  const clear=()=>{setPass('');setRepeat('');setRestoreWord('');setUploadConfirm(false)}
  const independent=document.querySelector('meta[name="alm-member-mode"]')?.getAttribute('content')==='independent'
- if(!independent)return <><PageHeader title="加密同步" description="會員加密快照"/><StageNotice>獨立會員同步尚未開啟。既有本機加密備份仍可使用。</StageNotice></>
+ if(!independent)return <><PageHeader title="加密同步" description="會員加密快照"/><StageNotice>雲端同步須登入獨立會員。既有本機加密備份仍可使用。 {guestMode&&<a href="/access/independent">會員登入／註冊</a>}</StageNotice></>
  return <><PageHeader title="加密跨裝置同步" description="手機與電腦使用同一會員，安全同步。"/><StageNotice>資料先在裝置內以 AES-256-GCM 加密；伺服器只保存密文。同步密語與登入密碼不同。忘記同步密語無法復原。每份雲端快照上限 512 KB；較大資料請使用原有本機備份。</StageNotice>
  <div className="stack"><Card title="舊會員安全移轉"><p>在原有帳號的安全與發布準備頁下載加密備份，先確認密語可解密。登入新會員後，匯入備份並核對行程、任務筆數，再手動上傳。原工作區不會刪除。</p><Link to="/settings/security">前往加密備份與移轉</Link></Card><Card title="自動同步（開啟網頁時）"><p>先手動同步至兩端一致，再輸入密語並啟用。每 15 秒檢查；背景休眠或關閉網頁不保證執行。雙方同時編輯會停止，不自動覆蓋。重新開啟網頁需再次啟用。</p><p role="status">{auto.message}</p>{auto.running?<button onClick={()=>stopAutoSync()}>停止自動同步</button>:<button disabled={pending||pass.length<12} onClick={()=>void act(async()=>{try{await startAutoSync(pass)}finally{clear()}})}>啟用本次自動同步</button>}</Card><Card title="雲端版本"><button disabled={pending} onClick={()=>void act(async()=>{setSnap(await request());setPreview(null);clear();setStatus('已讀取雲端版本，尚未變更資料')})}>檢查同步狀態</button>{snap&&<p>版本 {snap.revision} · {snap.updated_at?new Date(snap.updated_at).toLocaleString('zh-TW'):'尚無快照'}</p>}</Card>
  <Card title="加密密語"><label className="field">同步密語（12–128 字元）<input type="password" autoComplete="new-password" value={pass} maxLength={128} onChange={e=>setPass(e.target.value)} disabled={pending}/></label><label className="field">再次輸入密語（上傳時需要）<input type="password" autoComplete="new-password" value={repeat} maxLength={128} onChange={e=>setRepeat(e.target.value)} disabled={pending}/></label><p className="muted">密語僅留在本頁記憶體，操作後清除。登入密碼重設不會更改同步密語。</p></Card>
