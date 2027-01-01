@@ -58,8 +58,17 @@ try{
  await g.goto(origin+'/tasks?filter=all')
  await expect(g.getByRole('heading',{name:'任務管理'})).toBeVisible()
  await expect(g.getByRole('button',{name:'編輯 訪客專用待辦'})).toHaveCount(0)
- await g.getByRole('button',{name:'登出',exact:true}).click()
+ // Wait for the actual POST response and redirect before starting a fresh guest navigation.
+ // An immediate goto() can cancel the form submission and preserve the member cookie.
+ const logoutResponse=await Promise.all([
+   g.waitForResponse(r=>r.url()===origin+'/access/logout'&&r.request().method()==='POST'),
+   g.getByRole('button',{name:'登出',exact:true}).click()
+ ]).then(([r])=>r)
+ assert.equal(logoutResponse.status(),303)
+ await expect(g.getByRole('heading',{name:'AI 人生事務管家｜會員登入'})).toBeVisible({timeout:15000})
+ assert.equal((await guest.request.get(origin+'/api/access/session')).status(),401)
  await g.goto(origin+'/tasks?filter=all')
+ await expect(g.getByText(/免密碼訪客模式/)).toBeVisible()
  await expect(g.getByRole('button',{name:'編輯 訪客專用待辦'})).toBeVisible()
  await guest.close()
  async function task(page,name){await page.goto(origin+'/tasks?filter=all');await page.getByRole('button',{name:'新增任務'}).click();await page.getByLabel('任務名稱').fill(name);await page.getByRole('button',{name:'儲存任務'}).click();await expect(page.getByRole('button',{name:'編輯 '+name})).toBeVisible()}
