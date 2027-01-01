@@ -1,3 +1,4 @@
+import {HomeCalendar,useTodayInZone} from './HomeCalendar'
 import {WorkspaceChooser,RoleWorkspace} from './RoleWorkspace'
 import {readWorkspace,type WorkspaceMode} from '../../domain/personal/workspace'
 import {personalService} from '../../application/personalService'
@@ -8,13 +9,13 @@ import {readGuide} from '../../domain/release/onboarding'
 import {PageHeader,Card,ActionLink} from '../../components/Ui'
 import {useProductivity} from '../../application/useProductivity'
 import {productivity} from '../../application/productivity'
-import {dateInZone,toLocal} from '../../domain/calendar/engine'
+import {toLocal} from '../../domain/calendar/engine'
 import {filterTasks,priority,report} from '../../domain/productivity/logic'
 import {useState,type ReactNode} from 'react'
 import {readProfile,defaults,modeLabels,type Profile} from '../../domain/personal/profile'
 import {contextInsight} from '../../domain/personal/insights'
 export function Dashboard(){
- const {snapshot:s,error}=useProductivity(),[message,setMessage]=useState(''),zone=s?.settings.timeZone??'Asia/Taipei',day=dateInZone(new Date().toISOString(),zone);let stats:ReturnType<typeof report>|null=null,issue='',p=defaults,context:ReturnType<typeof contextInsight>|null=null
+ const {snapshot:s,error}=useProductivity(),[message,setMessage]=useState(''),zone=s?.settings.timeZone??'Asia/Taipei',day=useTodayInZone(zone);let stats:ReturnType<typeof report>|null=null,issue='',p=defaults,context:ReturnType<typeof contextInsight>|null=null
  try{if(s){stats=report(s.events,s.exceptions,s.tasks,s.settings,day,'day');p=readProfile(s.settings.reportPreferences);context=contextInsight(s)}}catch(e){issue=String(e)}
  const mode=readWorkspace(s?.settings.reportPreferences??{}),[switching,setSwitching]=useState(false)
  const changeMode=async(m:WorkspaceMode)=>{if(!s||switching)return;setSwitching(true);setMessage('');try{await personalService.saveWorkspace(m)}catch(e){setMessage(String(e))}finally{setSwitching(false)}}
@@ -39,6 +40,7 @@ export function Dashboard(){
  {p.displayName&&<h2 className="personal-greeting">{p.displayName}，您好</h2>}
  {message&&mode==='general'&&<p role="status">{message}</p>}
  {(error||issue)&&<p role="alert">{error||issue}</p>}
+ <HomeCalendar s={s} today={day} zone={zone}/>
  {mode!=='general'?<RoleWorkspace mode={mode} s={s} day={day} complete={t=>void complete(t)} message={message}/>:<>
  {p.home.includes('timeline')&&<section className="next-event"><div><span className="next-label"><Clock3 size={17}/>{upcoming&&upcoming.start<=now?'正在進行':'接下來'}</span><h2>{!stats?'正在載入…':upcoming?upcoming.event.title:'今天沒有接下來的行程'}</h2><p>{upcoming?fmt(upcoming.start)+' – '+fmt(upcoming.end):'可安排新的行程或專注處理待辦。'}</p></div><Link to={'/calendar?view=day&date='+day} aria-label="查看今日行程"><ArrowRight size={24}/></Link></section>}
  <div className="quick-actions"><Link to={"/calendar?view=day&date="+day+"&new=1"}><CalendarPlus/>新增行程</Link><Link to="/tasks?filter=today&new=1"><ListTodo/>新增待辦</Link><Link to="/notices#new-alarm"><AlarmClock/>設定鬧鐘</Link><Link to="/assistant"><Sparkles/>一句話交辦</Link></div>

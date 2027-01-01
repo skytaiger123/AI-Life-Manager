@@ -1,5 +1,6 @@
 import {useState,useMemo,useEffect} from 'react'
-import {useSearchParams} from 'react-router-dom'
+import {Link,useSearchParams} from 'react-router-dom'
+import {isDateOnly} from '../../shared/time/date'
 import {Card,PageHeader} from '../../components/Ui'
 import {useProductivity} from '../../application/useProductivity'
 import {newTask,productivity,type WorkSnapshot} from '../../application/productivity'
@@ -22,14 +23,15 @@ function Editor({initial,creating,snapshot,close,saved}:{initial:Task;creating:b
 }
 export function Tasks(){
  const [params,setParams]=useSearchParams(),filter=filters.find(f=>f===params.get('filter'))??'today'
+ const dateParam=params.get('date')??'',selectedDate=isDateOnly(dateParam)?dateParam:null
  const {snapshot:s,error}=useProductivity(),[editor,setEditor]=useState<{task:Task;create:boolean}|null>(null),[search,setSearch]=useState(''),[cat,setCat]=useState('all'),[message,setMessage]=useState(''),[remove,setRemove]=useState<Task|null>(null),[complete,setComplete]=useState<Task|null>(null),[page,setPage]=useState(0)
- useEffect(()=>{if(s&&params.get("new")==="1"){setMessage('');setEditor({task:{...newTask(s.settings.timeZone),categoryId:s.categories.find(c=>!c.hidden&&c.name===params.get('category'))?.id??null},create:true});setParams({filter},{replace:true})}},[s,params,filter,setParams])
+ useEffect(()=>{if(s&&params.get("new")==="1"){setMessage('');setEditor({task:{...newTask(s.settings.timeZone),dueDate:selectedDate,categoryId:s.categories.find(c=>!c.hidden&&c.name===params.get('category'))?.id??null},create:true});setParams({filter,...(selectedDate?{date:selectedDate}:{})},{replace:true})}},[s,params,filter,setParams,selectedDate])
  const p=ps.find(v=>v===params.get('priority'))??'all',setP=(value:string)=>{const next=new URLSearchParams(params);if(value==='all')next.delete('priority');else next.set('priority',value);setParams(next)}
  const day=dateInZone(new Date().toISOString(),s?.settings.timeZone??'Asia/Taipei')
  const all=useMemo(()=>s?filterTasks(s.tasks,filter,day,s.settings.timeZone):[],[s,filter,day]),shown=all.filter(t=>(cat==='all'||(cat==='none'?!t.categoryId:t.categoryId===cat))&&(p==='all'||priority(t)===p)&&[t.title,t.description].some(x=>x.toLowerCase().includes(search.toLowerCase())))
  const totalPages=Math.max(1,Math.ceil(shown.length/50)),currentPage=Math.min(page,totalPages-1),visible=shown.slice(currentPage*50,currentPage*50+50)
  async function toggle(t:Task,confirmed=false){try{await productivity.saveTask({...t,status:t.status==='done'?'todo':'done'},false,confirmed);setComplete(null);setMessage('任務狀態已更新')}catch(e){setMessage(String(e))}}
- return <><PageHeader title="任務管理" description="智慧排序、每日與每週待辦"><button className="primary" disabled={!s} onClick={()=>{if(s){setMessage('');setEditor({task:newTask(s.settings.timeZone),create:true})}}}>新增任務</button></PageHeader>{error&&<p role="alert">{error}</p>}
+ return <><PageHeader title="任務管理" description="智慧排序、每日與每週待辦"><button className="primary" disabled={!s} onClick={()=>{if(s){setMessage('');setEditor({task:{...newTask(s.settings.timeZone),dueDate:selectedDate},create:true})}}}>新增任務</button></PageHeader>{selectedDate&&<Link className="action-link" to={'/?date='+selectedDate}>回到首頁該日期</Link>}{error&&<p role="alert">{error}</p>}
  <div className="priority-grid">{ps.map((v,i)=><Card key={v} className={'priority '+v.toLowerCase()}><button className="priority-filter" aria-pressed={p===v} onClick={()=>{setP(p===v?'all':v);setPage(0)}}><strong>{v} · {s?s.tasks.filter(t=>t.status!=='done'&&priority(t)===v).length:'—'}</strong><span>{descriptions[i]}</span></button></Card>)}</div>
  {editor&&s&&(editor.create||s.tasks.some(t=>t.id===editor.task.id))&&<Editor key={editor.task.id} initial={editor.task} creating={editor.create} snapshot={s} close={()=>setEditor(null)} saved={()=>{setEditor(null);setMessage('任務已儲存')}}/>}
  <Card><div className="segments" aria-label="任務篩選">{filters.map(f=><button key={f} aria-pressed={f===filter} className={f===filter?'selected':''} onClick={()=>{setParams({filter:f,...(p==='all'?{}:{priority:p})});setPage(0)}}>{names[f]}</button>)}</div><div className="calendar-filters"><label className="field">搜尋任務<input value={search} onChange={e=>{setSearch(e.target.value);setPage(0)}}/></label><label className="field">分類篩選<select aria-label="分類篩選" value={cat} onChange={e=>{setCat(e.target.value);setPage(0)}}><option value="all">全部分類</option><option value="none">未分類</option>{s?.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label className="field">優先篩選<select aria-label="優先篩選" value={p} onChange={e=>{setP(e.target.value);setPage(0)}}><option value="all">全部優先度</option>{ps.map(v=><option key={v}>{v}</option>)}</select></label></div>

@@ -8,9 +8,10 @@ import {productivity,type WorkSnapshot} from '../../application/productivity'
 import {audioStatus,enableAlarmAudio,muteAlarmAudio,ringAlarm,useAlarmAudio,getAlarmTone,selectAlarmTone,type AlarmTone} from '../../application/alarmAudio'
 import {BUILTIN_TONES,SAMPLE_TONES} from '../../application/alarmTones'
 import {androidReady} from '../../application/androidAlarms'
+import {defaultAlarmTime} from '../../domain/calendar/homeCalendar'
 import {toLocal} from '../../domain/calendar/engine'
 const labels={once:'單次指定時間',daily:'每天',weekdays:'每週一至五',weekly:'每週同一天',timer:'倒數計時'} as const
-export function AlarmPanel({s}:{s:WorkSnapshot|null}){
+export function AlarmPanel({s,selectedDate=null}:{s:WorkSnapshot|null;selectedDate?:string|null}){
  const [title,setTitle]=useState(''),[kind,setKind]=useState<AlarmInput['kind']>('once'),[local,setLocal]=useState(''),[minutes,setMinutes]=useState(25),[tone,setTone]=useState<AlarmTone>(getAlarmTone),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[remove,setRemove]=useState('')
  const sound=useAlarmAudio(),[testing,setTesting]=useState(false),timer=useRef<number|undefined>(undefined)
  useEffect(()=>()=>window.clearTimeout(timer.current),[])
@@ -27,10 +28,11 @@ export function AlarmPanel({s}:{s:WorkSnapshot|null}){
   setTesting(true);setMessage('5 秒後響鈴，請留在此頁')
   timer.current=window.setTimeout(()=>{setTesting(false);setMessage(ringAlarm()?'測試音效已觸發，您是否聽到聲音？':'測試未能播放，請重新啟用音效')},5000)
  }
- const zone=s?.settings.timeZone??'Asia/Taipei',defaultLocal=toLocal(new Date(Date.now()+600000).toISOString(),zone),chosenTime=local||defaultLocal,rows=s?.events.filter(isAlarm)??[]
+ const zone=s?.settings.timeZone??'Asia/Taipei',defaultLocal=defaultAlarmTime(selectedDate,zone),chosenTime=local||defaultLocal,rows=s?.events.filter(isAlarm)??[]
  async function act(fn:()=>Promise<unknown>,msg:string){setBusy(true);try{await fn();setMessage(msg)}catch(e){setMessage(String(e))}finally{setBusy(false)}}
  return <Card title="快速設定鬧鐘" className="alarm-panel">
  <form className="stack" onSubmit={e=>{e.preventDefault();const unlock=!androidReady()&&audioStatus()==='locked'?enableAlarmAudio(tone).then(()=>true,()=>false):Promise.resolve(true);void act(async()=>{await alarms.create({title:title.trim()||'提醒',zone,kind,local:chosenTime,minutes});setTitle('');setLocal('');await productivity.scan();if(!await unlock)throw Error('鬧鐘已儲存，但聲音未啟用；請點擊啟用並試聽')},'鬧鐘已新增')}}>
+ {selectedDate&&<p className="muted">已選日期：{selectedDate}。請選擇未來的響鈴時間。</p>}
  <label className="field">鬧鐘名稱<input maxLength={200} placeholder="例如：開會（可留空）" value={title} onChange={e=>setTitle(e.target.value)}/></label>
  <div className="form-grid"><label className="field">鬧鐘類型<select value={kind} onChange={e=>setKind(e.target.value as AlarmInput['kind'])}>{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
  {kind==='timer'?<label className="field">倒數分鐘<input type="number" min={1} max={1440} required value={minutes} onChange={e=>setMinutes(+e.target.value)}/></label>:<label className="field">響鈴時間<input type="datetime-local" required value={chosenTime} onChange={e=>setLocal(e.target.value)}/></label>}</div>
